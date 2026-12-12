@@ -1,0 +1,26 @@
+name: CI
+
+# ブランチ保護が使えない間は、develop と main への push でも実行する(docs/07-development.md の12章)
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # pnpmのバージョンは package.json の packageManager から読む
+      - uses: pnpm/action-setup@v4
+      # Node.jsのバージョンは .node-version から読む(ここに直接書かない)
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check

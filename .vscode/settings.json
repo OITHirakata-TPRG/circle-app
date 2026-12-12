@@ -1,5 +1,13 @@
 {
-	"files.associations": {
-		"wrangler.json": "jsonc"
-	}
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "files.eol": "\n",
+  "files.associations": { "wrangler.json": "jsonc" },
+  "files.exclude": { "**/.wrangler": true },
+  "search.exclude": {
+    "dist": true,
+    ".wrangler": true,
+    "worker-configuration.d.ts": true,
+    "pnpm-lock.yaml": true
+  }
 }

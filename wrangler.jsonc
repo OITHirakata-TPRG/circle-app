@@ -1,0 +1,81 @@
+/**
+ * 設定の要点は docs/06-internals.md の3.4。
+ * ID・値は書かない(変数はダッシュボードで管理する。keep_vars で、デプロイで消えないようにする)。
+ * database_id は、D1を作成したあとに設定する(秘密ではない)。
+ * 開発用は `env.dev`(別のWorker名・別のD1)。バインディングは環境に引き継がれないので、再掲する。
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "circle-app",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    // 画面の遷移はWorkerを通さない(無料枠を守る)
+    "run_worker_first": ["/api/*", "/interactions/*"],
+  },
+  // CronはUTC: 毎時(通知)/ 毎日3:00 JST(同期・削除)
+  "triggers": { "crons": ["0 * * * *", "0 18 * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "circle-app-db", "database_id": "local-id" },
+  ],
+  // 緩いフィルタ(docs/06-internals.md の12.5)。namespace_id は、バインディングごとに別の整数
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 },
+    },
+    {
+      "name": "READ_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 120, "period": 60 },
+    },
+    {
+      "name": "WRITE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 30, "period": 60 },
+    },
+    {
+      "name": "DISCORD_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 5, "period": 60 },
+    },
+  ],
+  "env": {
+    "dev": {
+      "name": "circle-app-dev",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "circle-app-dev", "database_id": "local-dev-id" },
+      ],
+      "ratelimits": [
+        {
+          "name": "AUTH_LIMITER",
+          "namespace_id": "2001",
+          "simple": { "limit": 20, "period": 60 },
+        },
+        {
+          "name": "READ_LIMITER",
+          "namespace_id": "2002",
+          "simple": { "limit": 120, "period": 60 },
+        },
+        {
+          "name": "WRITE_LIMITER",
+          "namespace_id": "2003",
+          "simple": { "limit": 30, "period": 60 },
+        },
+        {
+          "name": "DISCORD_LIMITER",
+          "namespace_id": "2004",
+          "simple": { "limit": 5, "period": 60 },
+        },
+      ],
+    },
+  },
+}

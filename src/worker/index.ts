@@ -1,6 +1,6 @@
-import { Hono } from "hono";
-const app = new Hono<{ Bindings: Env }>();
+import { Hono } from 'hono'
+const app = new Hono<{ Bindings: Env }>()
 
-app.get("/api/", (c) => c.json({ name: "Cloudflare" }));
+app.get('/api/', (c) => c.json({ name: 'Cloudflare' }))
 
-export default app;
+export default app
