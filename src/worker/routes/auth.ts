@@ -2,6 +2,7 @@
 
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
+import { sanitizeNext } from '../../shared/next'
 import { deleteSession } from '../db/sessions'
 import { authorizeUrl, exchangeCode, fetchDiscordUserId, OAuthError } from '../discord/oauth'
 import { randomToken, timingSafeEqual } from '../lib/crypto'
@@ -22,20 +23,6 @@ import { findUserBySession } from '../db/users'
 
 const STATE_COOKIE = 'oauth_state'
 const STATE_SECONDS = 10 * 60
-const NEXT_MAX_LENGTH = 200
-
-/**
- * ログイン後の戻り先。`/` で始まり、`//` や `\` を含まず、長さに上限のある相対パスだけを許可する。
- * それ以外は `/`。
- */
-export function sanitizeNext(next: string | undefined | null): string {
-  if (!next || next.length > NEXT_MAX_LENGTH) return '/'
-  if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/'
-  // 制御文字(改行など)は、リダイレクトに使わせない
-  // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f]/.test(next)) return '/'
-  return next
-}
 
 function parseStateCookie(raw: string | undefined): { state: string; next: string } | null {
   if (!raw) return null
