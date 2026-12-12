@@ -1,0 +1,44 @@
+// エラーの形は docs/04-api.md の1.6。
+
+export type ErrorCode =
+  | 'validation_error'
+  | 'out_of_range'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'not_found'
+  | 'payload_too_large'
+  | 'rate_limited'
+  | 'cooldown'
+  | 'discord_error'
+  | 'service_unavailable'
+  | 'server_error'
+
+/** APIが、そのまま返せるエラー。`message` は開発者向けで、内部の詳細を含めない。 */
+export class AppError extends Error {
+  constructor(
+    readonly status: 400 | 401 | 403 | 404 | 413 | 429 | 500 | 502 | 503,
+    readonly code: ErrorCode,
+    message: string,
+    readonly headers?: Record<string, string>,
+  ) {
+    super(message)
+    this.name = 'AppError'
+  }
+}
+
+export const errors = {
+  unauthorized: () => new AppError(401, 'unauthorized', 'ログインが必要です'),
+  forbidden: () => new AppError(403, 'forbidden', '権限がありません'),
+  notFound: () => new AppError(404, 'not_found', '見つかりませんでした'),
+  validation: (message: string) => new AppError(400, 'validation_error', message),
+  rateLimited: (retryAfterSeconds: number) =>
+    new AppError(429, 'rate_limited', '短時間に呼びすぎています', {
+      'Retry-After': String(retryAfterSeconds),
+    }),
+  cooldown: (retryAfterSeconds: number) =>
+    new AppError(429, 'cooldown', '同期は、1分に1回までです', {
+      'Retry-After': String(retryAfterSeconds),
+    }),
+  discord: () => new AppError(502, 'discord_error', 'Discordとの通信に失敗しました'),
+  server: () => new AppError(500, 'server_error', 'エラーが発生しました'),
+}
