@@ -8,7 +8,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "circle-app",
   "main": "./src/worker/index.ts",
-  "compatibility_date": "2026-12-08",
+  "compatibility_date": "2026-08-18",
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
   "preview_urls": false,
