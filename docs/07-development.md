@@ -351,6 +351,7 @@ Cloudflareの、**Gitと連携したビルド・デプロイの機能**を使う
 | 日時が、ずれる | `getHours()` など、実行環境のタイムゾーンに依存するメソッドを使っている。JST用の関数を使う |
 | `wrangler login` で、ブラウザが開かない(WSL) | 表示されたURLを、手動で開く。または、APIトークン(`CLOUDFLARE_API_TOKEN`)を使う |
 | ローカルのDBを初期化したい | `.wrangler/state/` を削除して、`db:migrate:local` と `db:seed:local` をやり直す |
+| `pnpm dev` が「This Worker requires compatibility date … newest date supported by this server binary」で起動しない | `wrangler.jsonc` の `compatibility_date` が、`@cloudflare/vite-plugin` の `workerd` の対応より新しい。`wrangler` や Vitest が対応していても、`pnpm dev` が使うものが古いことがある。エラーに出る日付以前にする(`08-operations.md` の8章) |
 | `pnpm deploy` を実行したら、別のコマンドが動いた | pnpmの組み込みの `deploy`(ワークスペースのパッケージを配布するコマンド)と、名前が衝突している。スクリプトは `deploy:prod` の名前で呼ぶ |
 
 ---

@@ -261,7 +261,7 @@ updates:
 - (開発できる人が、手元で行うなら、Dependabotの代わりに、`pnpm update` で、マイナー・パッチを更新して、`pnpm check` を通し、PRにしてもよい。)
 
 ### 8.7 Cloudflare側の更新
-- **`compatibility_date`**(workerdの動作の基準日): **年1回のタスクで**、最近の日付に更新する。更新したら、テストと、開発用Workerでの確認を行う。
+- **`compatibility_date`**(workerdの動作の基準日): **年1回のタスクで**、最近の日付に更新する。更新したら、テストと、開発用Workerでの確認を行う。**日付は、`pnpm dev`(`@cloudflare/vite-plugin`)、`pnpm test`(`@cloudflare/vitest-plugin`)、`wrangler` が使う `workerd` の、すべてが対応する日付にする**(対応が最も古いものに合わせる。超えると、`pnpm dev` が「newest date supported by this server binary」で起動しない)。
 - **Wrangler**: パッケージの更新(8.6)で、更新する。Workers Buildsは、`package.json` のバージョンを使う。
 
 ---
