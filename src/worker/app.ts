@@ -13,15 +13,22 @@ const errorBody = (code: string, message: string) => ({ error: { code, message }
 
 // 型を、画面と共有するため、`.route()` を、つなげて書く(`AppType`)
 const routes = new Hono<AppEnv>()
-  .use('/api/*', apiHeaders, countryGate, originCheck, limitBody)
   .route('/api/auth', authRoutes)
   .route('/api/me', meRoutes)
   .route('/api/users', userRoutes)
   .route('/api/circle', circleRoutes)
 
+// 開発用の機能は、開発用のビルドにだけ含める(本番のビルドでは、この分岐ごと取り除かれる)
+const devRoutes = import.meta.env.DEV ? (await import('./dev/routes')).devRoutes : undefined
+
 const app = new Hono<AppEnv>()
+  .use('/api/*', apiHeaders, countryGate, originCheck, limitBody)
   .route('/', routes)
-  // 未知の `/api/*` は、JSONの404
+
+if (devRoutes) app.route('/api/dev', devRoutes)
+
+// 未知の `/api/*` は、JSONの404
+app
   .all('/api/*', (c) => c.json(errorBody('not_found', '見つかりませんでした'), 404))
   .onError((error, c) => {
     if (error instanceof AppError) {

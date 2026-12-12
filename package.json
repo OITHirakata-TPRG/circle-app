@@ -51,7 +51,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:verify": "pnpm build && wrangler deploy --dry-run",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm verify:build",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -61,12 +61,13 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:dev": "wrangler d1 migrations apply DB --env dev --remote",
     "db:migrate:prod": "wrangler d1 migrations apply DB --remote",
-    "db:seed:local": "node scripts/seed.ts",
+    "db:seed:local": "wrangler d1 execute DB --local --file=scripts/seed.sql",
     "db:backup": "node scripts/backup.ts",
     "commands:register": "node scripts/register-commands.ts",
     "preview": "pnpm build && vite preview",
     "deploy:dev": "vite build --mode dev && wrangler deploy",
-    "deploy:prod": "vite build && wrangler deploy"
+    "deploy:prod": "vite build && wrangler deploy",
+    "verify:build": "pnpm build && node scripts/verify-build.ts"
   },
   "type": "module"
 }

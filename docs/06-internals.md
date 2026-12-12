@@ -54,7 +54,7 @@ flowchart LR
 yotei/
 ├─ docs/                          # 仕様書
 ├─ migrations/                    # D1のマイグレーション(追加のみ)
-├─ scripts/                       # register-commands.ts, seed.ts など(Node.js)
+├─ scripts/                       # register-commands.ts, verify-build.ts(Node.js)、seed.sql
 ├─ public/                        # _headers(セキュリティヘッダー)、robots.txt
 ├─ src/
 │   ├─ shared/                    # 画面とサーバーで共通(定数、型、JST関数、記号の変換)
@@ -68,6 +68,7 @@ yotei/
 │   │   ├─ services/              # ★ビジネスロジックの本体(Web・Bot・Cron共通)
 │   │   ├─ db/                    # ★SQLはここだけ
 │   │   ├─ discord/               # Discord REST のクライアント(本物とモック)
+│   │   ├─ dev/                   # 開発用(ログイン、モックの固定データ)。本番のビルドには含めない
 │   │   ├─ cron/                  # notify.ts, sync.ts
 │   │   └─ lib/                   # ID生成、ハッシュ、エラー型、ログ
 │   └─ react-app/                 # 画面(pages, components, hooks, api)

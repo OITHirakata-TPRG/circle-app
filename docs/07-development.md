@@ -116,12 +116,13 @@ pnpm dev                            # http://localhost:5173
 |---|---|
 | `dev` | 開発サーバー(画面とWorkerを、同時に動かす) |
 | `build` | 型チェックと、ビルド |
-| `check` | `typecheck`、`lint`、`format:check`、`test` を、まとめて実行(CIでも使う) |
+| `check` | `typecheck`、`lint`、`format:check`、`test`、`verify:build` を、まとめて実行(CIでも使う) |
+| `verify:build` | `build` のあとに `scripts/verify-build.ts` を実行し、**本番のビルドに、開発用の機能が含まれていないこと**を確かめる(4.4)。`check` の中でビルドも行うので、Workers Buildsのビルドコマンド(11.5)では、ビルドが2回走る(数秒) |
 | `build:verify` | `build` のあとに `wrangler deploy --dry-run` を実行し、バインディングと設定を確認する(12章の「`build` のあとの確認」) |
 | `typecheck` / `lint` / `format` / `format:check` / `test` | それぞれ |
 | `types` | `wrangler types`(`worker-configuration.d.ts` の生成) |
 | `db:migrate:local` / `db:migrate:dev` / `db:migrate:prod` | マイグレーションの適用(ローカル / 開発用 / 本番) |
-| `db:seed:local` | 初期データ(ローカル専用) |
+| `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
 | `db:backup` | `wrangler d1 export` で、バックアップのSQLを保存(`scripts/backup.ts`) |
 | `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`) |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |
