@@ -1,0 +1,61 @@
+import { env } from 'cloudflare:workers'
+import { createMockClient } from '../src/worker/discord/mock'
+import { DiscordError, type DiscordClient } from '../src/worker/discord/types'
+import { MOCK_ADMIN_ROLE_ID, MOCK_ENV, MOCK_GUILD_ID } from '../src/worker/dev/fixtures'
+import type { AppConfig } from '../src/worker/env'
+import type { Deps } from '../src/worker/services/deps'
+
+export const NOW = 1_800_000_000
+export const DAY = 86_400
+export const ADMIN_CHANNEL_ID = '999'
+
+export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
+  return {
+    guildId: MOCK_GUILD_ID,
+    appIdMain: '1',
+    clientSecret: 'secret',
+    botTokenMain: 'token',
+    adminRoleId: MOCK_ADMIN_ROLE_ID,
+    adminChannelId: ADMIN_CHANNEL_ID,
+    rankRoleMap: JSON.parse(MOCK_ENV.RANK_ROLE_MAP!) as Record<string, number>,
+    termPrefix: '',
+    termSuffix: '期',
+    termRoleMap: undefined,
+    allowedCountries: [],
+    devLogin: false,
+    devNow: undefined,
+    discordMock: false,
+    ...patch,
+  }
+}
+
+/** モックのクライアントに、投稿の記録と、差し替えを足したもの */
+export function testDiscord(overrides: Partial<DiscordClient> = {}) {
+  const posts: { channelId: string; content: string }[] = []
+  const client: DiscordClient = {
+    ...createMockClient(),
+    postMessage: async (channelId, content) => {
+      posts.push({ channelId, content })
+    },
+    ...overrides,
+  }
+  return { client, posts }
+}
+
+export function failingDiscord(reason: 'discord_429' | 'discord_5xx' = 'discord_5xx') {
+  const fail = async () => {
+    throw new DiscordError(reason)
+  }
+  return testDiscord({ listMembers: fail, getMember: fail, listRoles: fail })
+}
+
+export function makeDeps(discord: DiscordClient, patch: Partial<Deps> = {}): Deps {
+  return { db: env.DB, discord, config: testConfig(), now: NOW, ...patch }
+}
+
+export async function resetDb(): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM users'),
+    env.DB.prepare('DELETE FROM audit_logs'),
+  ])
+}
