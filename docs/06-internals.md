@@ -108,7 +108,7 @@ yotei/
 | `DISCORD_APP_ID_MAIN` / `DISCORD_PUBLIC_KEY_MAIN` | テキスト | 予定管理Botのアプリケーション。公開鍵は署名の検証用で、秘密ではない |
 | `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Bot |
 | `FORUM_CHANNEL_ID` | テキスト | 卓のフォーラム |
-| `FORUM_TAG_IDS` | JSON(文字列の配列) | 通知先の候補にするタグ |
+| `FORUM_TAG_IDS` | JSON(文字列の配列) | 通知先の候補にするタグ。**空、または未設定なら、タグでは絞らない**(フォーラム配下のスレッドが、すべて候補になる) |
 | `ADMIN_ROLE_ID` | テキスト | 管理者ロール |
 | `RANK_ROLE_MAP` | JSON(`{ "ロールID": 階級 }`) | 階級ロールと `rank_level` の対応 |
 | `TERM_ROLE_PREFIX` / `TERM_ROLE_SUFFIX` | テキスト | 期のロール名の接頭辞・接尾辞(既定は空と `期`) |

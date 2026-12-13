@@ -200,6 +200,30 @@ type MemberRecord = {
   left_at: number | null
 }
 
+export type LinkedGame = { channelId: string; id: string; name: string; status: GameStatus }
+
+/** 通知先のスレッドを使っている卓(参考の表示用)。複数の卓が、同じスレッドを共有できる。 */
+export async function listGamesByNotifyChannels(
+  db: D1Database,
+  channelIds: string[],
+): Promise<LinkedGame[]> {
+  if (channelIds.length === 0) return []
+  const { results } = await db
+    .prepare(
+      `SELECT notify_channel_id AS channel_id, id, name, status FROM games
+       WHERE notify_channel_id IN (SELECT value FROM json_each(?1))
+       ORDER BY name LIMIT 500`,
+    )
+    .bind(JSON.stringify(channelIds))
+    .all<{ channel_id: string; id: string; name: string; status: GameStatus }>()
+  return results.map((row) => ({
+    channelId: row.channel_id,
+    id: row.id,
+    name: row.name,
+    status: row.status,
+  }))
+}
+
 export const toMember = (row: MemberRecord): DbUser => ({
   id: row.id,
   discordId: row.discord_id,

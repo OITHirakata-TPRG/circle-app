@@ -8,6 +8,7 @@ import { DiscordError } from '../discord/types'
 import { errors } from '../lib/errors'
 import { newId } from '../lib/ids'
 import { log } from '../lib/log'
+import { notifyAdmins } from './admin-channel'
 import type { Deps } from './deps'
 import { buildTermByRoleId, displayNameOf, judgeEligibility } from './eligibility'
 import { GRACE_SECONDS, planSync, type DbUser, type EligibleMember } from './sync-plan'
@@ -29,20 +30,6 @@ export type SyncResult = {
 }
 
 export type SyncActor = { id: string; name: string }
-
-/** 管理用チャンネルへの投稿。失敗しても、同期の結果には影響させない(メンションなし)。 */
-async function notifyAdmins(deps: Deps, content: string): Promise<void> {
-  const channelId = deps.config.adminChannelId
-  if (!channelId) return
-  try {
-    await deps.discord.postMessage(channelId, content)
-  } catch (error) {
-    log('discord.error', {
-      method: 'POST',
-      reason: error instanceof DiscordError ? error.reason : 'unknown',
-    })
-  }
-}
 
 type Fetched = { members: EligibleMember[]; termPatternMatched: boolean }
 

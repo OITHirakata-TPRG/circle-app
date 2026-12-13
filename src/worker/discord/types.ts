@@ -16,6 +16,18 @@ export type DiscordMember = {
 
 export type DiscordRole = { id: string; name: string }
 
+/** フォーラムのスレッド(通知先の候補) */
+export type DiscordThread = {
+  id: string
+  name: string
+  /** フォーラムのチャンネルID */
+  parentId: string | null
+  /** 付いているタグのID */
+  tagIds: string[]
+  archived: boolean
+  locked: boolean
+}
+
 /** ログにだけ残す理由コード(docs/06-internals.md の4.2)。HTTPの失敗は、利用者には `discord_error`(502)として見せる。 */
 export type DiscordReason =
   | 'discord_401'
@@ -40,6 +52,13 @@ export interface DiscordClient {
   /** 1人のメンバー。サーバーのメンバーでなければ null */
   getMember(userId: string): Promise<DiscordMember | null>
   listRoles(): Promise<DiscordRole[]>
-  /** 管理用チャンネルへの投稿(メンションなし) */
-  postMessage(channelId: string, content: string): Promise<void>
+  /**
+   * メッセージの投稿(スレッドにも使う。アーカイブ済みのスレッドは、自動で解除される)。
+   * `mentionUserIds` に挙げた人だけに、メンションが飛ぶ(省略すると、誰にも飛ばない)。
+   */
+  postMessage(channelId: string, content: string, mentionUserIds?: string[]): Promise<void>
+  /** 対象のフォーラム配下のスレッド(アクティブと、アーカイブ済みの公開スレッド)。タグ・ロックの絞り込みは、呼び出し側で行う */
+  listForumThreads(): Promise<DiscordThread[]>
+  /** 1つのスレッド。存在しなければ null */
+  getThread(threadId: string): Promise<DiscordThread | null>
 }

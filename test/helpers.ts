@@ -1,7 +1,13 @@
 import { env } from 'cloudflare:workers'
 import { createMockClient } from '../src/worker/discord/mock'
 import { DiscordError, type DiscordClient } from '../src/worker/discord/types'
-import { MOCK_ADMIN_ROLE_ID, MOCK_ENV, MOCK_GUILD_ID } from '../src/worker/dev/fixtures'
+import {
+  MOCK_ADMIN_ROLE_ID,
+  MOCK_ENV,
+  MOCK_FORUM_ID,
+  MOCK_FORUM_TAG_ID,
+  MOCK_GUILD_ID,
+} from '../src/worker/dev/fixtures'
 import type { AppConfig } from '../src/worker/env'
 import type { Deps } from '../src/worker/services/deps'
 
@@ -17,6 +23,8 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
     botTokenMain: 'token',
     adminRoleId: MOCK_ADMIN_ROLE_ID,
     adminChannelId: ADMIN_CHANNEL_ID,
+    forumChannelId: MOCK_FORUM_ID,
+    forumTagIds: [MOCK_FORUM_TAG_ID],
     rankRoleMap: JSON.parse(MOCK_ENV.RANK_ROLE_MAP!) as Record<string, number>,
     termPrefix: '',
     termSuffix: '期',
@@ -31,11 +39,11 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
 
 /** モックのクライアントに、投稿の記録と、差し替えを足したもの */
 export function testDiscord(overrides: Partial<DiscordClient> = {}) {
-  const posts: { channelId: string; content: string }[] = []
+  const posts: { channelId: string; content: string; mentionUserIds?: string[] }[] = []
   const client: DiscordClient = {
     ...createMockClient(),
-    postMessage: async (channelId, content) => {
-      posts.push({ channelId, content })
+    postMessage: async (channelId, content, mentionUserIds) => {
+      posts.push({ channelId, content, mentionUserIds })
     },
     ...overrides,
   }

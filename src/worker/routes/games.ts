@@ -26,7 +26,7 @@ import { listPastLimit } from './games-schema'
 const id = z.string().min(1).max(64)
 const date = z.string().refine(isValidDate)
 const userIds = z.array(id).max(100)
-// 通知先(フォーラムのスレッドID)は、DiscordのIDの形式。Discordでの確認(対象のフォーラム・タグ・ロック)は、段階④で行う
+// 通知先(フォーラムのスレッドID)は、DiscordのIDの形式。対象のフォーラム・タグ・ロックの確認は、サービス側(Discordに問い合わせる)
 const channelId = z.string().regex(/^\d{1,25}$/)
 
 const gameName = z
@@ -201,6 +201,7 @@ export const gameRoutes = new Hono<AppEnv>()
     validated('query', cancelQuery),
     async (c) => {
       const { id: gameId, sid } = c.req.valid('param')
-      return c.json(await cancelSession(c.get('deps'), c.get('user'), gameId, sid))
+      const sendNotice = c.req.valid('query').notice !== 'false'
+      return c.json(await cancelSession(c.get('deps'), c.get('user'), gameId, sid, sendNotice))
     },
   )
