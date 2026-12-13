@@ -4,17 +4,19 @@ import { apiFetch } from '../api/client'
 import { messageOf } from '../api/messages'
 import { useMe } from '../auth/context'
 import { useToast } from '../components/toast-context'
+import { ThreadPicker } from '../components/ThreadPicker'
 import { UserPicker } from '../components/UserPicker'
 
 const NAME_MAX = 50
 
-/** 卓の作成(`/games/new`)。作成した人は、自動でGM・メンバーになる。通知先は、あとから設定する(段階④)。 */
+/** 卓の作成(`/games/new`)。作成した人は、自動でGM・メンバーになる。通知先は、あとからでも設定できる。 */
 export function GameNewPage() {
   const me = useMe()
   const navigate = useNavigate()
   const toast = useToast()
   const [name, setName] = useState('')
   const [members, setMembers] = useState<string[]>([me.user.id])
+  const [notifyChannelId, setNotifyChannelId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const valid = name.trim().length >= 1 && [...name].length <= NAME_MAX
 
@@ -25,7 +27,7 @@ export function GameNewPage() {
     try {
       const { id } = await apiFetch<{ id: string }>('/api/games', {
         method: 'POST',
-        body: { name: name.trim(), memberIds: members },
+        body: { name: name.trim(), memberIds: members, notifyChannelId },
       })
       navigate(`/games/${id}`)
     } catch (error) {
@@ -53,6 +55,7 @@ export function GameNewPage() {
       </div>
       <UserPicker label="メンバー" value={members} onChange={setMembers} fixedIds={[me.user.id]} />
       <p className="text-sm text-muted">作成した人が、GMになります。</p>
+      <ThreadPicker value={notifyChannelId} onChange={setNotifyChannelId} />
       <button
         type="submit"
         disabled={!valid || busy}

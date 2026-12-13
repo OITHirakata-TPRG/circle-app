@@ -308,8 +308,6 @@ export function SessionDialog({ gameId, gm, members, session, initial, onDone, o
             />
             {session ? '変更の通知を送る' : '通知を送る'}
           </label>
-          {/* TODO(段階④): 通知の送信を実装したら、この注記を外す */}
-          <p className="text-sm text-muted">通知の送信は、まだ行われません(準備中です)。</p>
         </div>
 
         <section
