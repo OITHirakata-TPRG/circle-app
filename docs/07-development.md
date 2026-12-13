@@ -213,6 +213,7 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 - **GitHubの既定のブランチは `main`**(リポジトリの標準の形)。Dependabotは、既定のブランチの設定ファイルを読むので、**年1回だけ、既定のブランチを、一時的に `develop` に変えて使う**(`main` には、pushしない。`08-operations.md` の8.6)。
 - **PRを作るときは、向き先(base)を `develop` にする**(既定が `main` のため、画面の初期値は `main`。間違えやすいので注意する。リリースのPRだけ、`main` 向け)。
 - **仕様を変えたときは、コードと同じPRで、`docs/` も更新する。**
+- **PRのテンプレート**: `.github/pull_request_template.md`(通常のPR)と、`.github/PULL_REQUEST_TEMPLATE/release.md`(リリースのPR。URLに `?template=release.md` を付けて作る)。チェックリストは、AGENTS.md の「守るルール」と合わせる。
 
 ### 6.4 ブランチ保護
 **目標**: `main` と `develop` に、**直接のpushを禁止し、PRだけを許可**する(CIの成功も、マージの条件にする)。
