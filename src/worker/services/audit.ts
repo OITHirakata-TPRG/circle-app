@@ -27,7 +27,7 @@ export async function recordWebAudit(
     targetId: input.targetId,
     detail: input.detail ? JSON.stringify(input.detail) : null,
     byAdmin: input.byAdmin,
-    source: 'web',
+    source: deps.source ?? 'web',
     createdAt: deps.now,
   })
 }

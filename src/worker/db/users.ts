@@ -239,3 +239,41 @@ export async function listActiveUsersByIds(db: D1Database, ids: string[]): Promi
     .all<UserRow>()
   return results.map(toDbUser)
 }
+
+/**
+ * Botのコマンドを使った人の行を作る(Webにまだ行がない人、または `left_at` がある人)。
+ * 期は、リクエストから分からないので、新しい行では `NULL`。既存の行の期は、変えない。
+ */
+export async function upsertBotUser(
+  db: D1Database,
+  write: { userId: string; identityId: string; member: EligibleMember; now: number },
+): Promise<void> {
+  const { member } = write
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO users (id, discord_id, display_name, avatar, rank_level, term, is_admin, left_at, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8)
+         ON CONFLICT(discord_id) DO UPDATE SET
+           display_name = excluded.display_name, avatar = excluded.avatar,
+           rank_level = excluded.rank_level, is_admin = excluded.is_admin, left_at = NULL`,
+      )
+      .bind(
+        write.userId,
+        member.discordId,
+        member.displayName,
+        member.avatar,
+        member.rankLevel,
+        member.term,
+        member.isAdmin ? 1 : 0,
+        write.now,
+      ),
+    db
+      .prepare(
+        `INSERT INTO auth_identities (id, user_id, provider, provider_key, secret_hash, created_at)
+         SELECT ?1, id, 'discord', discord_id, NULL, ?2 FROM users WHERE discord_id = ?3
+         ON CONFLICT(provider, provider_key) DO NOTHING`,
+      )
+      .bind(write.identityId, write.now, member.discordId),
+  ])
+}

@@ -196,6 +196,7 @@ dist
 .env*
 !.env.example
 .dev.vars*
+.prod.vars
 !.dev.vars.example
 !.env.dev
 

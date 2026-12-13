@@ -381,3 +381,36 @@ export async function listCalendar(
     isParticipant: row.is_participant === 1,
   }))
 }
+
+export type RemovableSession = { id: string; startAt: number; gameName: string }
+
+/**
+ * `/remove` の候補: 日付が `fromDate` 以降の回で、進行中の卓のもの(開始の早い順)。
+ * `gmUserId` を渡すと、そのGMの卓だけ(管理者は null で、すべて)。
+ */
+export async function listRemovableSessions(
+  db: D1Database,
+  fromDate: string,
+  gmUserId: string | null,
+  limit: number,
+): Promise<RemovableSession[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT s.id, s.start_at, g.name AS game_name
+       FROM game_sessions s JOIN games g ON g.id = s.game_id
+       WHERE g.status = 'active' AND s.date >= ?1 AND (?2 IS NULL OR g.gm_user_id = ?2)
+       ORDER BY s.start_at LIMIT ?3`,
+    )
+    .bind(fromDate, gmUserId, limit)
+    .all<{ id: string; start_at: number; game_name: string }>()
+  return results.map((row) => ({ id: row.id, startAt: row.start_at, gameName: row.game_name }))
+}
+
+/** 回のIDから、卓のIDを引く(`/remove` は、回のIDだけを受け取る)。 */
+export async function findSessionGameId(db: D1Database, sessionId: string): Promise<string | null> {
+  const row = await db
+    .prepare(`SELECT game_id FROM game_sessions WHERE id = ?1`)
+    .bind(sessionId)
+    .first<{ game_id: string }>()
+  return row?.game_id ?? null
+}

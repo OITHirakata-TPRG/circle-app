@@ -10,6 +10,8 @@ export type Deps = {
   config: AppConfig
   /** 現在時刻(UNIX秒) */
   now: number
+  /** 操作の入口。省略は `web`。`discord` のときは、操作ログの `source` が変わり、管理者ロールはリクエストの値を信じる */
+  source?: 'web' | 'discord'
 }
 
 export async function createDeps(env: Env): Promise<Deps> {

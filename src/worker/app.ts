@@ -10,6 +10,7 @@ import { circleRoutes } from './routes/circle'
 import { discordRoutes } from './routes/discord'
 import { gameRoutes } from './routes/games'
 import { homeRoutes } from './routes/home'
+import { interactionRoutes } from './routes/interactions'
 import { meRoutes } from './routes/me'
 import { userRoutes } from './routes/users'
 
@@ -34,6 +35,9 @@ const app = new Hono<AppEnv>()
   .route('/', routes)
 
 if (devRoutes) app.route('/api/dev', devRoutes)
+
+// DiscordのInteractions(署名の検証が、認証の代わり。`/api/*` のミドルウェアは通らない)
+app.route('/interactions', interactionRoutes)
 
 // 未知の `/api/*` は、JSONの404
 app

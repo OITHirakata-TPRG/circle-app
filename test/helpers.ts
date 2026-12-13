@@ -19,6 +19,7 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
   return {
     guildId: MOCK_GUILD_ID,
     appIdMain: '1',
+    publicKeys: {},
     clientSecret: 'secret',
     botTokenMain: 'token',
     adminRoleId: MOCK_ADMIN_ROLE_ID,
@@ -40,14 +41,18 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
 /** モックのクライアントに、投稿の記録と、差し替えを足したもの */
 export function testDiscord(overrides: Partial<DiscordClient> = {}) {
   const posts: { channelId: string; content: string; mentionUserIds?: string[] }[] = []
+  const edits: string[] = []
   const client: DiscordClient = {
     ...createMockClient(),
+    editOriginalResponse: async (_applicationId, _token, content) => {
+      edits.push(content)
+    },
     postMessage: async (channelId, content, mentionUserIds) => {
       posts.push({ channelId, content, mentionUserIds })
     },
     ...overrides,
   }
-  return { client, posts }
+  return { client, posts, edits }
 }
 
 export function failingDiscord(reason: 'discord_429' | 'discord_5xx' = 'discord_5xx') {

@@ -59,6 +59,15 @@ export interface DiscordClient {
   postMessage(channelId: string, content: string, mentionUserIds?: string[]): Promise<void>
   /** 対象のフォーラム配下のスレッド(アクティブと、アーカイブ済みの公開スレッド)。タグ・ロックの絞り込みは、呼び出し側で行う */
   listForumThreads(): Promise<DiscordThread[]>
+  /**
+   * 「処理中」で返したInteractionの返信を、結果で置き換える(`PATCH /webhooks/{app}/{token}/messages/@original`)。
+   * Interactionのトークンで認証するので、Botのトークンは使わない。
+   */
+  editOriginalResponse(
+    applicationId: string,
+    interactionToken: string,
+    content: string,
+  ): Promise<void>
   /** 1つのスレッド。存在しなければ null */
   getThread(threadId: string): Promise<DiscordThread | null>
 }

@@ -3,37 +3,13 @@
 // 使い方: `pnpm discord:ids`(`.dev.vars` の DISCORD_BOT_TOKEN_MAIN / FORUM_CHANNEL_ID を読む)
 // 読み取りだけ(GET)で、何も変更しない。トークンは表示しない。
 
-import { readFileSync } from 'node:fs'
+import { loadVars } from './vars.ts'
 
 const API = 'https://discord.com/api/v10'
-const VARS_FILE = new URL('../.dev.vars', import.meta.url)
 const TYPE_FORUM = 15
-const BOM = String.fromCharCode(0xfeff) // UTF-8のBOM
 
 type Tag = { id: string; name: string; moderated?: boolean }
 type Channel = { id: string; name: string; type: number; available_tags?: Tag[] }
-
-// `.dev.vars` の `KEY=value` を読む(コメント行と空行は除く。環境変数があれば、そちらを優先する)
-function loadVars(): Record<string, string | undefined> {
-  const vars: Record<string, string | undefined> = {}
-  try {
-    const text = readFileSync(VARS_FILE, 'utf8')
-    for (const raw of text.replace(BOM, '').split(/\r?\n/)) {
-      const line = raw.trim()
-      if (line === '' || line.startsWith('#')) continue
-      const eq = line.indexOf('=')
-      if (eq <= 0) continue
-      const value = line
-        .slice(eq + 1)
-        .trim()
-        .replace(/^(['"])(.*)\1$/, '$2')
-      vars[line.slice(0, eq).trim()] = value
-    }
-  } catch {
-    // .dev.vars がなければ、環境変数だけを使う
-  }
-  return { ...vars, ...process.env }
-}
 
 async function main(): Promise<void> {
   const vars = loadVars()

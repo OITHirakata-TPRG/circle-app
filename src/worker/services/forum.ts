@@ -33,6 +33,11 @@ export async function listForumThreads(deps: Deps): Promise<ForumThread[]> {
 
 /** 通知先に指定されたスレッドを、Discordで確認する(5.2)。違反は `invalid_notify_channel`。 */
 export async function assertNotifyChannel(deps: Deps, channelId: string): Promise<void> {
+  if (!(await isNotifyChannel(deps, channelId))) throw errors.invalidNotifyChannel()
+}
+
+/** 通知先にできるスレッドか(例外にしない版。Botの `/table` で、実行したチャンネルを確かめる)。 */
+export async function isNotifyChannel(deps: Deps, channelId: string): Promise<boolean> {
   const thread = await deps.discord.getThread(channelId)
-  if (!thread || !isSelectable(deps, thread)) throw errors.invalidNotifyChannel()
+  return thread !== null && isSelectable(deps, thread)
 }

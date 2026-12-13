@@ -252,3 +252,18 @@ export async function listMembers(db: D1Database, gameId: string): Promise<DbUse
 export async function deleteGame(db: D1Database, id: string): Promise<void> {
   await db.prepare(`DELETE FROM games WHERE id = ?1`).bind(id).run()
 }
+
+/** そのスレッドを通知先にしている、進行中の卓(Botのコマンドで、卓を特定する)。 */
+export async function listActiveGamesByChannel(
+  db: D1Database,
+  channelId: string,
+): Promise<GameRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, name, status, gm_user_id, notify_channel_id, ended_at, created_at FROM games
+       WHERE notify_channel_id = ?1 AND status = 'active' ORDER BY name LIMIT 100`,
+    )
+    .bind(channelId)
+    .all<GameRecord>()
+  return results.map(toGame)
+}

@@ -23,6 +23,19 @@ const schema = z.object({
   DISCORD_BOT_TOKEN_MAIN: z.string().min(1),
   DISCORD_GUILD_ID: z.string().regex(/^\d+$/),
   DISCORD_APP_ID_MAIN: z.string().regex(/^\d+$/),
+  // Interactionsの署名の検証用(公開鍵。秘密ではない)。Botごと。使うBotの分だけ設定する
+  DISCORD_PUBLIC_KEY_MAIN: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .optional(),
+  DISCORD_PUBLIC_KEY_ROLES: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .optional(),
+  DISCORD_PUBLIC_KEY_DICE: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .optional(),
   ADMIN_ROLE_ID: z.string().regex(/^\d+$/),
   ADMIN_CHANNEL_ID: z.string().regex(/^\d+$/).optional(),
   FORUM_CHANNEL_ID: z.string().regex(/^\d+$/).optional(),
@@ -40,6 +53,8 @@ const schema = z.object({
 export type AppConfig = {
   guildId: string
   appIdMain: string
+  /** Botごとの公開鍵(署名の検証用)。未設定なら、そのBotのInteractionsは受けない */
+  publicKeys: { main?: string; roles?: string; dice?: string }
   clientSecret: string
   botTokenMain: string
   adminRoleId: string
@@ -93,6 +108,11 @@ export function loadEnv(env: Env): AppConfig {
   const config: AppConfig = {
     guildId: value.DISCORD_GUILD_ID,
     appIdMain: value.DISCORD_APP_ID_MAIN,
+    publicKeys: {
+      main: value.DISCORD_PUBLIC_KEY_MAIN,
+      roles: value.DISCORD_PUBLIC_KEY_ROLES,
+      dice: value.DISCORD_PUBLIC_KEY_DICE,
+    },
     clientSecret: value.DISCORD_CLIENT_SECRET,
     botTokenMain: value.DISCORD_BOT_TOKEN_MAIN,
     adminRoleId: value.ADMIN_ROLE_ID,

@@ -344,7 +344,7 @@ src/worker/interactions/
 ├─ registry.ts            # コマンドの登録簿(名前 → 処理)
 ├─ main/
 │   ├─ commands.ts        # コマンドの定義(登録のスクリプトと共用)
-│   └─ handlers/          # table.ts, add.ts, remove.ts, help.ts, autocomplete.ts
+│   └─ handlers/          # table.ts, add.ts, remove.ts, end-table.ts, help.ts, autocomplete.ts
 ├─ roles/
 │   └─ handlers/          # button.ts(ボタンの押下)
 └─ dice/
