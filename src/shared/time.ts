@@ -158,3 +158,16 @@ export function formatYearMonth(date: string): string {
   if (!parsed) throw new Error(`invalid date: ${date}`)
   return `${parsed.year}年${parsed.month}月`
 }
+
+/** その日の `HH:mm`(JST)に、時だけ指定した時刻(UNIX秒)。`hour` は 0〜23。 */
+export function startOfHour(date: string, hour: number): number | null {
+  return startAtFrom(date, `${String(hour).padStart(2, '0')}:00`)
+}
+
+/** UNIX秒の、JSTの時(0〜23)。 */
+export function jstHour(unixSeconds: number): number {
+  return Math.floor(
+    ((((unixSeconds + JST_OFFSET_SECONDS) % SECONDS_PER_DAY) + SECONDS_PER_DAY) % SECONDS_PER_DAY) /
+      3600,
+  )
+}

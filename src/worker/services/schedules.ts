@@ -1,15 +1,13 @@
 // 個人の予定(docs/04-api.md の4章)。対象のユーザーは、リクエストではなく、セッションから取る。
 
 import { applyPatch, dropLockedOk, groupLocks, isEmptyEntry } from '../../shared/schedule'
-import { daysBetween, endOfNextMonth, isValidDate, todayJst } from '../../shared/time'
+import { endOfNextMonth, isValidDate, todayJst } from '../../shared/time'
 import type { ScheduleResponse, SchedulePatch, SchedulePatchResponse } from '../../shared/types'
 import { deleteEntry, findEntry, listEntries, listLocks, saveEntry } from '../db/schedules'
 import { errors } from '../lib/errors'
 import type { Deps } from './deps'
+import { assertRange } from './range'
 import type { DbUser } from './sync-plan'
-
-/** 期間(`from`〜`to`)は、93日まで */
-export const MAX_RANGE_DAYS = 93
 
 /** 入力できる日付は、今日〜翌月末(JST)。過去は不可。 */
 export function assertInputDate(date: string, now: number): void {
@@ -25,12 +23,7 @@ export async function getMySchedule(
   from: string,
   to: string,
 ): Promise<ScheduleResponse> {
-  if (!isValidDate(from) || !isValidDate(to) || from > to) {
-    throw errors.validation('期間の指定が正しくありません')
-  }
-  if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
-    throw errors.validation('期間は93日までです')
-  }
+  assertRange(from, to)
   const [entries, locks] = await Promise.all([
     listEntries(deps.db, user.id, from, to),
     listLocks(deps.db, user.id, from, to),

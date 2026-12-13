@@ -1,7 +1,7 @@
 // 権限の判定は、ここだけで行う(docs/06-internals.md の6章)。各APIに「GMか」「管理者か」を直接書かない。
 
 import { DiscordError } from '../discord/types'
-import { AppError } from '../lib/errors'
+import { AppError, errors } from '../lib/errors'
 import type { Deps } from './deps'
 import type { DbUser } from './sync-plan'
 
@@ -37,4 +37,38 @@ export async function confirmAdminRole(
     }
     throw error
   }
+}
+
+type GameRef = { gmUserId: string | null }
+
+export function isGm(user: Pick<DbUser, 'id'>, game: GameRef): boolean {
+  return game.gmUserId !== null && game.gmUserId === user.id
+}
+
+/** 卓の編集・メンバー・回の管理・削除ができるか(画面のボタンの表示用。実際の確認は、`authorizeGameManage`)。 */
+export function canManageGame(user: Pick<DbUser, 'id' | 'isAdmin'>, game: GameRef): boolean {
+  return isGm(user, game) || isAdmin(user)
+}
+
+/**
+ * 卓の書き込みの認可。GMなら通す。管理者は、Discordでロールを再確認してから通す。それ以外は、403。
+ * 戻り値の `byAdmin` は、管理者の権限で実行したか(GMでない管理者。操作ログの `by_admin`)。
+ */
+export async function authorizeGameManage(
+  deps: Deps,
+  user: Pick<DbUser, 'id' | 'isAdmin' | 'discordId'>,
+  game: GameRef,
+): Promise<{ byAdmin: boolean }> {
+  if (isGm(user, game)) return { byAdmin: false }
+  if (isAdmin(user) && (await confirmAdminRole(deps, user))) return { byAdmin: true }
+  throw errors.forbidden()
+}
+
+/** 管理者だけの書き込み(GMの変更など)。ロールを再確認する。 */
+export async function authorizeAdmin(
+  deps: Deps,
+  user: Pick<DbUser, 'isAdmin' | 'discordId'>,
+): Promise<void> {
+  if (isAdmin(user) && (await confirmAdminRole(deps, user))) return
+  throw errors.forbidden()
 }

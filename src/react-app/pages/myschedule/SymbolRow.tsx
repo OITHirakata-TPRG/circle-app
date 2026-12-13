@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   isSymbolSelectable,
   statusesOf,
@@ -7,7 +6,7 @@ import {
   type Symbol,
 } from '../../../shared/schedule'
 import { formatMonthDayWeekday, weekdayOf } from '../../../shared/time'
-import type { ScheduleEntry, Status } from '../../../shared/types'
+import type { Period, ScheduleEntry, Status } from '../../../shared/types'
 import { StatusButton, type StatusTone } from '../../components/StatusButton'
 import { DateLabel } from './DateLabel'
 import { lockLabel } from './lock-label'
@@ -19,12 +18,10 @@ const slotText = (status: Status) => (status === 'ok' ? '○' : status === 'ng' 
 
 /** 記号モード: 日付ごとに、×△○◎のいずれかを選ぶ(1タップで、昼夜の両方が決まる)。 */
 export function SymbolRow({ date, today, entry, slots, onUpdate }: RowProps) {
-  const [showNote, setShowNote] = useState(false)
   const lockedDay = (slots?.day.length ?? 0) > 0
   const lockedNight = (slots?.night.length ?? 0) > 0
   const current = entry ? symbolOf(entry.dayStatus, entry.nightStatus) : null
   const partial = entry && !current && (entry.dayStatus !== null || entry.nightStatus !== null)
-  const hasNote = Boolean(entry?.dayNote || entry?.nightNote)
   const weekend = [0, 6].includes(weekdayOf(date))
 
   function press(symbol: Symbol) {
@@ -72,52 +69,43 @@ export function SymbolRow({ date, today, entry, slots, onUpdate }: RowProps) {
             昼{slotText(entry.dayStatus)} 夜{slotText(entry.nightStatus)}
           </span>
         )}
-        {hasNote && (
-          <button
-            type="button"
-            aria-label={`${formatMonthDayWeekday(date)} のメモを読む`}
-            aria-expanded={showNote}
-            className="min-h-11 min-w-11 text-sm text-accent underline"
-            onClick={() => setShowNote((value) => !value)}
-          >
-            メモ
-          </button>
-        )}
+        <NoteLines entry={entry} slots={slots} />
       </div>
-      <LockedLines slots={slots} />
-      {showNote && entry && <NoteLines entry={entry} />}
     </li>
   )
 }
 
-/** ロックされた枠に、卓名を表示する(長い卓名は、省略記号で切る)。 */
-export function LockedLines({ slots }: Pick<RowProps, 'slots'>) {
-  const day = lockLabel(slots?.day ?? [])
-  const night = lockLabel(slots?.night ?? [])
-  if (!day && !night) return null
+/**
+ * 日付の行の右に、昼と夜のメモを読み取り専用で並べる(狭いと、2段目に回る)。
+ * 予定のある枠は、メモの代わりに「卓あり(卓名)」を表示する。メモの編集は、×○とメモのモードで行う。
+ */
+function NoteLines({
+  entry,
+  slots,
+}: {
+  entry: ScheduleEntry | undefined
+  slots: RowProps['slots']
+}) {
+  const lines = (['day', 'night'] as Period[]).flatMap((period) => {
+    const lock = lockLabel(slots?.[period] ?? [])
+    const note = entry ? (period === 'day' ? entry.dayNote : entry.nightNote) : null
+    const text = lock ? `卓あり(${lock})` : note
+    return text ? [{ period, text, locked: Boolean(lock) }] : []
+  })
+  if (lines.length === 0) return null
   return (
-    <ul className="mt-1 space-y-0.5 pl-1 text-sm text-muted">
-      {day && <li className="truncate">昼: 予定あり({day})</li>}
-      {night && <li className="truncate">夜: 予定あり({night})</li>}
-    </ul>
-  )
-}
-
-function NoteLines({ entry }: { entry: ScheduleEntry }) {
-  return (
-    <dl className="mt-1 space-y-0.5 pl-1 text-sm">
-      {entry.dayNote && (
-        <div className="flex gap-2">
-          <dt className="text-muted">昼</dt>
-          <dd className="break-all">{entry.dayNote}</dd>
+    <dl className="min-w-40 flex-1 space-y-0.5 text-sm">
+      {lines.map(({ period, text, locked }) => (
+        <div key={period} className="flex gap-2">
+          <dt className="shrink-0 text-muted">{period === 'day' ? '昼' : '夜'}</dt>
+          <dd
+            className={`min-w-0 flex-1 ${locked ? 'truncate text-muted' : 'break-all'}`}
+            title={text}
+          >
+            {text}
+          </dd>
         </div>
-      )}
-      {entry.nightNote && (
-        <div className="flex gap-2">
-          <dt className="text-muted">夜</dt>
-          <dd className="break-all">{entry.nightNote}</dd>
-        </div>
-      )}
+      ))}
     </dl>
   )
 }

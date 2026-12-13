@@ -7,6 +7,7 @@ type NavItem = { to: string; label: string; end?: boolean }
 // 段階が進むたびに、項目を足す(卓、管理者だけの「管理」)
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'ホーム', end: true },
+  { to: '/games', label: '卓' },
   { to: '/myschedule', label: '自分の予定' },
 ]
 
@@ -74,7 +75,7 @@ export function Layout() {
       {/* iPhoneなどのホームバーに重ならないよう、下に余白をとる */}
       <nav
         aria-label="メイン(下タブ)"
-        className="fixed inset-x-0 bottom-0 flex justify-around border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>

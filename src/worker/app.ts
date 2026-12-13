@@ -5,7 +5,9 @@ import { log } from './lib/log'
 import { apiHeaders, countryGate, limitBody, originCheck } from './middleware/base'
 import type { AppEnv } from './middleware/context'
 import { authRoutes } from './routes/auth'
+import { calendarRoutes } from './routes/calendar'
 import { circleRoutes } from './routes/circle'
+import { gameRoutes } from './routes/games'
 import { homeRoutes } from './routes/home'
 import { meRoutes } from './routes/me'
 import { userRoutes } from './routes/users'
@@ -17,6 +19,8 @@ const routes = new Hono<AppEnv>()
   .route('/api/auth', authRoutes)
   .route('/api/me', meRoutes)
   .route('/api/home', homeRoutes)
+  .route('/api/games', gameRoutes)
+  .route('/api/calendar', calendarRoutes)
   .route('/api/users', userRoutes)
   .route('/api/circle', circleRoutes)
 

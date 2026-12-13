@@ -49,6 +49,97 @@ export type HomeGame = {
 }
 export type HomeResponse = { games: HomeGame[] }
 
+// ---- 卓と回(docs/04-api.md の5章・6章) ----
+
+export type GameStatus = 'active' | 'ended'
+
+/** 当日通知の状態(docs/03-data.md の4.7) */
+export type NotifyState = 'none' | 'pending' | 'retrying' | 'failed' | 'sent'
+
+/** 通知の結果。通知の送信は段階④で実装するまで、常に `skipped` */
+export type NoticeResult = 'sent' | 'skipped' | 'failed'
+
+export type NextSession = { sessionId: string; startAt: number; period: Period }
+
+export type GameListItem = {
+  id: string
+  name: string
+  status: GameStatus
+  gm: UserSummary | null
+  memberCount: number
+  notifyChannelSet: boolean
+  next: NextSession | null
+}
+
+export type SessionDetail = {
+  id: string
+  gameId: string
+  date: string
+  period: Period
+  startAt: number
+  audience: Audience
+  /** `audience = 'selected'` のときだけ。`'all'` は null */
+  participants: UserSummary[] | null
+  /** GM・管理者にだけ返す(それ以外は null) */
+  notifyAt: number | null
+  notifyState: NotifyState | null
+}
+
+export type GameDetail = {
+  id: string
+  name: string
+  status: GameStatus
+  gm: UserSummary | null
+  notify: { channelId: string } | null
+  members: UserSummary[]
+  upcomingSessions: SessionDetail[]
+  pastSessions: { items: SessionDetail[]; nextCursor: string | null }
+  permissions: { canEdit: boolean; canManageSessions: boolean }
+}
+
+export type SessionInput = {
+  date: string
+  startTime: string
+  /** 0〜23。`null` は通知しない。省略は、既定の11(作成)/ 今の時刻を維持(変更) */
+  notifyHour?: number | null
+  audience?: Audience
+  memberIds?: string[]
+  notice?: boolean
+}
+
+export type SessionPreview = {
+  startAt: number
+  period: Period
+  notifyAt: number | null
+  participants: UserSummary[]
+  warnings: {
+    unavailable: UserSummary[]
+    conflicts: { user: UserSummary; gameName: string }[]
+    unanswered: UserSummary[]
+  }
+}
+
+export type SessionResult = { session: SessionDetail; notice: NoticeResult }
+
+export type AvailabilityLock = { date: string; period: Period; gameId: string; gameName: string }
+
+export type AvailabilityResponse = {
+  members: { user: UserSummary; entries: ScheduleEntry[]; locks: AvailabilityLock[] }[]
+  sessions: SessionDetail[]
+}
+
+export type CalendarSession = {
+  id: string
+  gameId: string
+  gameName: string
+  date: string
+  period: Period
+  startAt: number
+  isParticipant: boolean
+  /** 参加者(「全員」の回は卓のメンバー、限定の回は選ばれた人) */
+  members: UserSummary[]
+}
+
 export type MeResponse = {
   user: UserSummary
   isAdmin: boolean

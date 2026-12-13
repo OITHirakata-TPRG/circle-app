@@ -52,11 +52,9 @@ export function DetailRow({ date, today, entry, slots, onUpdate }: RowProps) {
           className="min-w-32 flex-1"
           label={`${label} ${PERIOD_LABEL[period]}のメモ(全員に見えます)`}
           value={note}
+          lockedText={locked ? `卓あり(${lockLabel(locks)})` : null}
           onSave={(value) => onUpdate({ [noteKey]: value })}
         />
-        {locked && (
-          <p className="basis-full truncate text-sm text-muted">予定あり({lockLabel(locks)})</p>
-        )}
       </div>
     )
   }

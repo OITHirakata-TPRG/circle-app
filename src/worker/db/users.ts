@@ -218,3 +218,24 @@ export async function writeSync(db: D1Database, write: SyncWrite): Promise<void>
 
   if (statements.length > 0) await db.batch(statements)
 }
+
+export async function findUserById(db: D1Database, id: string): Promise<DbUser | null> {
+  const row = await db
+    .prepare(`SELECT ${COLUMNS} FROM users WHERE id = ?1`)
+    .bind(id)
+    .first<UserRow>()
+  return row ? toDbUser(row) : null
+}
+
+/** IDの一覧のうち、在籍中のユーザー(IDの一覧は、JSON配列を1つバインドする) */
+export async function listActiveUsersByIds(db: D1Database, ids: string[]): Promise<DbUser[]> {
+  if (ids.length === 0) return []
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNS} FROM users
+       WHERE left_at IS NULL AND id IN (SELECT value FROM json_each(?1)) ORDER BY display_name`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<UserRow>()
+  return results.map(toDbUser)
+}

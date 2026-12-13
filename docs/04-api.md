@@ -340,7 +340,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 ```
 - `members` は、GMを含む、在籍中のメンバー。
 - `locks` は、そのメンバーが参加する、確定済みの回がある枠(別の卓も含む)。**限定の回の存在も、全員に見える**(秘匿するのは卓の内容)。
-- 「全員○」のハイライトは、画面が計算する。ロックされた枠は、×として扱う。
+- 「全員○の枠だけ」の絞り込みは、画面が計算する。ロックされた枠は、×として扱う。
 
 ### 5.9 `GET /api/users/options`
 - **権限**: ログイン。ユーザー選択(`UserPicker`)用の、最小限の一覧。
@@ -432,11 +432,13 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 {
   "sessions": [
     { "id": "…", "gameId": "…", "gameName": "…", "date": "2026-12-12",
-      "period": "night", "startAt": 1796558400, "isParticipant": true }
+      "period": "night", "startAt": 1796558400, "isParticipant": true,
+      "members": [ { "id": "…", "displayName": "…", "avatarUrl": "…", "rankLevel": 3, "term": 12 } ] }
   ]
 }
 ```
 - `isParticipant` は、自分が参加する回か(自分が参加する回を濃く表示するために使う)。
+- `members` は、その回の参加者(在籍中のみ)。「全員」の回は卓のメンバー、限定の回は選ばれた人。カレンダーの軽い詳細に表示する。
 
 ---
 
@@ -571,7 +573,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 |---|---|
 | ① ログインと同期 | 3章(`auth/*`、`me`)、5.9 `users/options`、7.2 `sync` |
 | ② 予定入力 | 4章、3.5 `home` |
-| ③ 卓と回 | 5章、6章(通知の送信を除く)、6.6 `calendar`、5.8 `availability` |
+| ③ 卓と回 | 5章、6章(通知の送信を除く)、6.6 `calendar`、5.8 `availability`。③では、通知先の検証(`invalid_notify_channel`)は、ID(数字)の形式の確認だけで、通知の結果(`notice`)は、常に `skipped` |
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
 | ⑤ Bot | 8章 `/interactions/*`、7.6 ロール付与パネル |
 | ⑥ 管理画面 | 7.1・7.3・7.4 |
@@ -583,7 +585,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `routes/auth.ts` | 3.1〜3.3 |
 | `routes/me.ts` | 3.4、4章 |
 | `routes/home.ts` | 3.5 |
-| `routes/games.ts` | 5章、6章、6.6 |
+| `routes/games.ts` | 5章(5.9・5.10を除く)、6章(6.6を除く) |
+| `routes/calendar.ts` | 6.6 |
 | `routes/users.ts` | 5.9 |
 | `routes/discord.ts` | 5.10 |
 | `routes/circle.ts` | 7章(`/api/circle/*` の全体に管理者のミドルウェア) |
