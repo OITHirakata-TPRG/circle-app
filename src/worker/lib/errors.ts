@@ -3,6 +3,9 @@
 export type ErrorCode =
   | 'validation_error'
   | 'out_of_range'
+  | 'invalid_notify_channel'
+  | 'gm_required'
+  | 'slot_taken'
   | 'unauthorized'
   | 'forbidden'
   | 'not_found'
@@ -16,7 +19,7 @@ export type ErrorCode =
 /** APIが、そのまま返せるエラー。`message` は開発者向けで、内部の詳細を含めない。 */
 export class AppError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 413 | 429 | 500 | 502 | 503,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 502 | 503,
     readonly code: ErrorCode,
     message: string,
     readonly headers?: Record<string, string>,
@@ -31,6 +34,10 @@ export const errors = {
   forbidden: () => new AppError(403, 'forbidden', '権限がありません'),
   notFound: () => new AppError(404, 'not_found', '見つかりませんでした'),
   outOfRange: () => new AppError(400, 'out_of_range', '指定できるのは、今日から来月末までです'),
+  gmRequired: () => new AppError(400, 'gm_required', 'メンバーに、GMを含めてください'),
+  invalidNotifyChannel: () =>
+    new AppError(400, 'invalid_notify_channel', '通知先に指定できないスレッドです'),
+  slotTaken: () => new AppError(409, 'slot_taken', '同じ卓の、同じ日・昼夜に、すでに回があります'),
   validation: (message: string) => new AppError(400, 'validation_error', message),
   rateLimited: (retryAfterSeconds: number) =>
     new AppError(429, 'rate_limited', '短時間に呼びすぎています', {
