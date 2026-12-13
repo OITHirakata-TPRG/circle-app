@@ -9,7 +9,7 @@ import type { RowProps } from './row-props'
 const PERIOD_LABEL: Record<Period, string> = { day: '昼', night: '夜' }
 
 /** 詳細モードの列: 日付 / 昼 / 夜。見出し(月の行)と、各行で、同じ幅にそろえる。 */
-export const DETAIL_GRID = 'grid grid-cols-[7rem_1fr_1fr] gap-x-2'
+export const DETAIL_GRID = 'grid grid-cols-[7rem_1fr_1fr] gap-x-3'
 
 /** ×○とメモのモード: 昼と夜を、別々に、×か○で選び、横にメモを書く。狭いと、メモは、2段目に回る。 */
 export function DetailRow({ date, today, entry, slots, onUpdate }: RowProps) {
