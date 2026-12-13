@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 const API = 'https://discord.com/api/v10'
 const VARS_FILE = new URL('../.dev.vars', import.meta.url)
 const TYPE_FORUM = 15
+const BOM = String.fromCharCode(0xfeff) // UTF-8のBOM
 
 type Tag = { id: string; name: string; moderated?: boolean }
 type Channel = { id: string; name: string; type: number; available_tags?: Tag[] }
@@ -16,8 +17,8 @@ type Channel = { id: string; name: string; type: number; available_tags?: Tag[] 
 function loadVars(): Record<string, string | undefined> {
   const vars: Record<string, string | undefined> = {}
   try {
-    const text = readFileSync(VARS_FILE, 'utf8').replace(/^﻿/, '')
-    for (const raw of text.split(/\r?\n/)) {
+    const text = readFileSync(VARS_FILE, 'utf8')
+    for (const raw of text.replace(BOM, '').split(/\r?\n/)) {
       const line = raw.trim()
       if (line === '' || line.startsWith('#')) continue
       const eq = line.indexOf('=')
