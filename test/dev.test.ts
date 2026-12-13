@@ -77,4 +77,11 @@ describe('開発用ログイン(3つの条件をすべて満たすときだけ)'
     expect(await res.json()).toEqual({ synced: true, purged: true })
     expect((await dev('/api/dev/cron/sync', { host: 'example.com', body: {} })).status).toBe(404)
   })
+
+  it('Cronの手動実行(通知)も、同じ条件で動く', async () => {
+    const res = await dev('/api/dev/cron/notify', { body: {} })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ sent: 0, failed: 0 })
+    expect((await dev('/api/dev/cron/notify', { host: 'example.com', body: {} })).status).toBe(404)
+  })
 })

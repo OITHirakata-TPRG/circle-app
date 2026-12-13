@@ -148,7 +148,7 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 
 ### 4.3 開発用の補助
 - **現在時刻の差し替え**: 現在時刻は、`now()` 関数から取得する。`DEV_NOW`(例: `2026-12-05T10:00:00+09:00`)を設定すると、その時刻として動く。通知時刻や、期間の判定を、確認しやすくなる。
-- **Cronの手動実行**: `POST /api/dev/cron/notify`、`POST /api/dev/cron/sync` で、定期処理を実行する。
+- **Cronの手動実行**: `POST /api/dev/cron/notify`、`POST /api/dev/cron/sync` で、定期処理を実行する。書き込みなので、`Origin` ヘッダーが必要(例: `curl -X POST -H "Origin: http://localhost:5173" http://localhost:5173/api/dev/cron/notify`。ポートは `pnpm dev` の表示に合わせる)。
 
 ### 4.4 本番で動かないようにする
 開発用の機能(ログイン、モック、`DEV_NOW`、Cronの手動実行)は、次の**3つをすべて満たすときだけ**、ルートを登録する(それ以外は404)。
