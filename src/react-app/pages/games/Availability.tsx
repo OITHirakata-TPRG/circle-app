@@ -172,47 +172,56 @@ export function Availability({
               </tr>
             </thead>
             <tbody>
-              {shown.map((row) => (
-                <tr
-                  key={`${row.date}-${row.period}`}
-                  className={`border-t border-border ${row.allOk ? 'outline outline-2 -outline-offset-2 outline-accent' : ''}`}
-                >
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 bg-surface px-2 py-1 text-left font-normal"
+              {shown.map((row, index) => {
+                // 日付のセルは、昼と夜で共通にする(両方が表示されているときだけ、2行を結合)
+                const previous = shown[index - 1]
+                const next = shown[index + 1]
+                const mergedWithPrevious = previous?.date === row.date
+                const mergedWithNext = next?.date === row.date
+                return (
+                  <tr
+                    key={`${row.date}-${row.period}`}
+                    className={`border-t border-border ${row.allOk ? 'outline outline-2 -outline-offset-2 outline-accent' : ''}`}
                   >
-                    {row.period === 'day' ? formatSlashDate(row.date) : ''}
-                    {row.period === 'night' && (
-                      <span className="sr-only">{formatSlashDate(row.date)}</span>
+                    {!mergedWithPrevious && (
+                      <th
+                        scope="row"
+                        rowSpan={mergedWithNext ? 2 : 1}
+                        className="sticky left-0 z-10 border-r border-border bg-surface px-2 py-1 text-center font-normal"
+                      >
+                        {formatSlashDate(row.date)}
+                      </th>
                     )}
-                  </th>
-                  <td className="sticky left-24 z-10 bg-surface px-2 py-1">
-                    {PERIOD_LABEL[row.period]}
-                  </td>
-                  {row.cells.map(({ user, cell, note }) => (
-                    <td key={user.id} className="px-2 py-1 align-top">
-                      <CellView cell={cell} note={note} />
+                    <td className="sticky left-24 z-10 bg-surface px-2 py-1">
+                      {PERIOD_LABEL[row.period]}
                     </td>
-                  ))}
-                  <td className="px-2 py-1 text-sm">
-                    {row.confirmed ? (
-                      <span className="font-bold">確定: {toJstTime(row.confirmed.startAt)}〜</span>
-                    ) : row.allOk ? (
-                      <div className="flex flex-col items-center gap-1">
-                        <span className="font-bold text-accent">全員OK</span>
-                        {canManage && (
-                          <Link
-                            to={`/games/${gameId}?session=new&date=${row.date}&period=${row.period}`}
-                            className="inline-flex min-h-11 items-center rounded bg-accent px-3 font-medium text-on-accent"
-                          >
-                            この枠で確定
-                          </Link>
-                        )}
-                      </div>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
+                    {row.cells.map(({ user, cell, note }) => (
+                      <td key={user.id} className="px-2 py-1 align-top">
+                        <CellView cell={cell} note={note} />
+                      </td>
+                    ))}
+                    <td className="px-2 py-1 text-sm">
+                      {row.confirmed ? (
+                        <span className="font-bold">
+                          確定: {toJstTime(row.confirmed.startAt)}〜
+                        </span>
+                      ) : row.allOk ? (
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="font-bold text-accent">全員OK</span>
+                          {canManage && (
+                            <Link
+                              to={`/games/${gameId}?session=new&date=${row.date}&period=${row.period}`}
+                              className="inline-flex min-h-11 items-center rounded bg-accent px-3 font-medium text-on-accent"
+                            >
+                              この枠で確定
+                            </Link>
+                          )}
+                        </div>
+                      ) : null}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

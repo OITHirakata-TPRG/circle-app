@@ -22,10 +22,9 @@ export function Dialog({ title, onClose, children }: Props) {
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
+    // 閉じる処理は書かない: 描画をやめれば、要素ごと消える。
+    // (開発時のStrictModeで、後始末から `close()` を呼ぶと、非同期の `close` イベントで、すぐに閉じてしまう)
     if (!dialog.open) dialog.showModal()
-    return () => {
-      if (dialog.open) dialog.close()
-    }
   }, [])
 
   return (

@@ -175,36 +175,39 @@ export function Calendar() {
                 <p className={`text-sm ${date === today ? 'font-bold text-accent' : ''}`}>
                   {Number(date.slice(8))}
                 </p>
-                {PERIODS.map((period) => {
-                  const here = sessions.filter((s) => s.period === period)
-                  const mark = statusMark(entry, period)
-                  return (
-                    <div
-                      key={period}
-                      className="flex items-start gap-1 border-t border-border/60 py-0.5 text-xs"
-                    >
-                      <span className="shrink-0 text-muted">{PERIOD_LABEL[period]}</span>
-                      <ul className="min-w-0 flex-1 space-y-0.5">
-                        {here.slice(0, 2).map((session) => (
-                          <li key={session.id}>
-                            <Link
-                              to={`/games/${session.gameId}`}
-                              className={`block truncate rounded px-1 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
-                            >
-                              {toJstTime(session.startAt)} {session.gameName}
-                            </Link>
-                          </li>
-                        ))}
-                        {here.length > 2 && <li className="text-muted">+{here.length - 2}</li>}
-                      </ul>
-                      {mark && (
-                        <span className="shrink-0 text-muted" aria-label={`自分の入力 ${mark}`}>
-                          {mark}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
+                {/* 昼と夜の段は、同じ高さにそろえる(`auto-rows-fr`) */}
+                <div className="grid auto-rows-fr">
+                  {PERIODS.map((period) => {
+                    const here = sessions.filter((s) => s.period === period)
+                    const mark = statusMark(entry, period)
+                    return (
+                      <div
+                        key={period}
+                        className="flex min-h-12 items-start gap-1 border-t border-border/60 py-0.5 text-xs"
+                      >
+                        <span className="shrink-0 text-muted">{PERIOD_LABEL[period]}</span>
+                        <ul className="min-w-0 flex-1 space-y-0.5">
+                          {here.slice(0, 2).map((session) => (
+                            <li key={session.id}>
+                              <Link
+                                to={`/games/${session.gameId}`}
+                                className={`block truncate rounded px-1 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
+                              >
+                                {toJstTime(session.startAt)} {session.gameName}
+                              </Link>
+                            </li>
+                          ))}
+                          {here.length > 2 && <li className="text-muted">+{here.length - 2}</li>}
+                        </ul>
+                        {mark && (
+                          <span className="shrink-0 text-muted" aria-label={`自分の入力 ${mark}`}>
+                            {mark}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           )
