@@ -44,7 +44,7 @@ export function SymbolRow({ date, today, entry, slots, onUpdate }: RowProps) {
       className={`border-b border-border px-2 py-2 ${weekend ? 'bg-black/[0.03] dark:bg-white/[0.04]' : ''}`}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="w-[5.5rem] shrink-0">
+        <div className="w-[6.5rem] shrink-0">
           <DateLabel date={date} isToday={date === today} />
         </div>
         <div
