@@ -10,7 +10,7 @@ import type {
 } from '../../../shared/types'
 import { toJstTime } from '../../../shared/time'
 import { Avatar } from '../../components/Avatar'
-import { PERIOD_LABEL } from '../../format'
+import { DEFAULT_TIME, PERIOD_LABEL } from '../../format'
 
 type Cell = 'ok' | 'ng' | 'none'
 
@@ -38,9 +38,9 @@ function buildRows(data: AvailabilityResponse, from: string, to: string): Row[] 
         const status = entry ? (period === 'day' ? entry.dayStatus : entry.nightStatus) : null
         const note = entry ? (period === 'day' ? entry.dayNote : entry.nightNote) : null
         const lock = lockOf.get(`${user.id}|${date}|${period}`)
-        // ロックされた枠は、×と同じ扱い。メモには、「予定あり(卓名)」を表示する
+        // ロックされた枠は、×と同じ扱い。メモには、「卓あり(卓名)」を表示する
         const cell: Cell = lock ? 'ng' : status === 'ok' ? 'ok' : status === 'ng' ? 'ng' : 'none'
-        return { user, cell, note: lock ? `予定あり(${lock})` : note }
+        return { user, cell, note: lock ? `卓あり(${lock})` : note }
       })
       rows.push({
         date,
@@ -129,17 +129,17 @@ export function Availability({
         </p>
       ) : (
         <div className="max-h-[70vh] overflow-auto rounded border border-border bg-surface">
-          <table className="border-collapse text-center">
+          <table className="w-full border-collapse text-center">
             <thead className="sticky top-0 z-20 bg-surface">
               <tr>
                 {/* 日付と帯の列は、横にスクロールしても固定する */}
                 <th
                   scope="col"
-                  className="sticky left-0 z-30 min-w-24 bg-surface px-2 py-1 text-left"
+                  className="sticky left-0 z-30 w-24 min-w-24 bg-surface px-2 py-1 text-center"
                 >
                   日付
                 </th>
-                <th scope="col" className="sticky left-24 z-30 bg-surface px-2 py-1">
+                <th scope="col" className="sticky left-24 z-30 w-12 min-w-12 bg-surface px-2 py-1">
                   帯
                 </th>
                 {data.members.map(({ user }) => (
@@ -150,8 +150,8 @@ export function Availability({
                     </div>
                   </th>
                 ))}
-                <th scope="col" className="min-w-28 px-2 py-1">
-                  <span className="sr-only">確定</span>
+                <th scope="col" className="w-28 min-w-28 px-2 py-1">
+                  確定
                 </th>
               </tr>
             </thead>
@@ -189,9 +189,14 @@ export function Availability({
                       ) : canManage ? (
                         <Link
                           to={`/games/${gameId}?session=new&date=${row.date}&period=${row.period}`}
-                          className="inline-flex min-h-7 items-center whitespace-nowrap rounded bg-accent px-2 text-xs font-medium text-on-accent"
+                          aria-label={`この枠で確定(${DEFAULT_TIME[row.period]})`}
+                          className={`inline-flex min-h-7 items-center whitespace-nowrap rounded px-2 text-xs font-medium ${
+                            row.allOk
+                              ? 'bg-accent text-on-accent'
+                              : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200'
+                          }`}
                         >
-                          この枠で確定
+                          + {DEFAULT_TIME[row.period]}
                         </Link>
                       ) : null}
                     </td>

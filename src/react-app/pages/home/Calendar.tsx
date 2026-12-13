@@ -38,7 +38,7 @@ function dateTone(date: string, today: string): string {
 }
 
 /** 枠線(日ごとの枠)は黒にして、日付と昼・夜の細い区切りと、見分けられるようにする。 */
-const FRAME = 'border-black dark:border-neutral-300'
+const FRAME = 'border-black-400 dark:border-neutral-300'
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** 自分の入力の印(○/×)。未入力は、何も出さない。 */
@@ -150,12 +150,12 @@ export function Calendar() {
       )}
 
       <div
-        className={`grid grid-cols-7 rounded border ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
+        className={`grid grid-cols-7 border-l border-t ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
       >
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
-            className={`border-b ${FRAME} py-1 text-center text-sm ${index === 0 ? 'text-red-700 dark:text-red-400' : index === 6 ? 'text-blue-700 dark:text-blue-400' : ''}`}
+            className={`border-b border-r ${FRAME} py-1 text-center text-sm ${index === 0 ? 'text-red-700 dark:text-red-400' : index === 6 ? 'text-blue-700 dark:text-blue-400' : ''}`}
           >
             {day}
           </div>
@@ -167,7 +167,7 @@ export function Calendar() {
           return (
             <div
               key={date}
-              className={`border-b border-r ${FRAME} p-0 md:min-h-28 md:p-1 ${inMonth ? '' : 'opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
+              className={`border-b border-r ${FRAME} p-0 md:min-h-28 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
             >
               {/* スマホ: 日付と、昼・夜の2つのマーク(回があれば塗る。自分が参加する回があれば、枠を太くする) */}
               <button
@@ -249,7 +249,7 @@ export function Calendar() {
                 {mark && `(自分: ${mark})`}
               </p>
               {here.length === 0 ? (
-                <p className="text-muted">回はありません</p>
+                <p className="text-muted">卓はありません</p>
               ) : (
                 <ul className="space-y-1">
                   {here.map((session) => (

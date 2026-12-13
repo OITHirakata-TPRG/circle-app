@@ -22,10 +22,8 @@ import { messageOf } from '../../api/messages'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Dialog } from '../../components/Dialog'
 import { useToast } from '../../components/toast-context'
-import { PERIOD_LABEL } from '../../format'
+import { DEFAULT_TIME, PERIOD_LABEL } from '../../format'
 
-/** 昼なら13:00、夜なら21:00が、開始時刻の初期値(docs/01-functional.md の6.2) */
-const DEFAULT_TIME: Record<Period, string> = { day: '13:00', night: '21:00' }
 const PREVIEW_DELAY_MS = 400
 
 type Props = {

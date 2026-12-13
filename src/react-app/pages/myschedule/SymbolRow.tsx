@@ -77,7 +77,7 @@ export function SymbolRow({ date, today, entry, slots, onUpdate }: RowProps) {
 
 /**
  * 日付の行の右に、昼と夜のメモを読み取り専用で並べる(狭いと、2段目に回る)。
- * 予定のある枠は、メモの代わりに「予定あり(卓名)」を表示する。メモの編集は、×○とメモのモードで行う。
+ * 予定のある枠は、メモの代わりに「卓あり(卓名)」を表示する。メモの編集は、×○とメモのモードで行う。
  */
 function NoteLines({
   entry,
@@ -89,7 +89,7 @@ function NoteLines({
   const lines = (['day', 'night'] as Period[]).flatMap((period) => {
     const lock = lockLabel(slots?.[period] ?? [])
     const note = entry ? (period === 'day' ? entry.dayNote : entry.nightNote) : null
-    const text = lock ? `予定あり(${lock})` : note
+    const text = lock ? `卓あり(${lock})` : note
     return text ? [{ period, text, locked: Boolean(lock) }] : []
   })
   if (lines.length === 0) return null
