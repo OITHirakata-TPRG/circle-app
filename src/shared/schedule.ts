@@ -135,8 +135,3 @@ export function monthProgress(
     nextMonth: countFilledDays(entries, nextStart, endOfMonth(nextStart)),
   }
 }
-
-/** 入力できる期間(今日〜翌月末)の、すべての日付。 */
-export function inputDates(today: string, lastDate: string): string[] {
-  return eachDate(today, lastDate)
-}

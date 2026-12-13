@@ -1,0 +1,27 @@
+import { ApiError } from './client'
+
+// APIのエラーコードごとの、画面の文言(docs/01-functional.md の12.2)
+const MESSAGES: Record<string, string> = {
+  validation_error: '入力内容を確認してください',
+  out_of_range: '指定できるのは、今日から来月末までです',
+  unauthorized: 'ログインが必要です',
+  forbidden: 'この操作を行う権限がありません',
+  not_found: '見つかりませんでした',
+  rate_limited: '操作が多すぎます。しばらくしてから、やり直してください',
+  cooldown: '同期は、1分に1回までです',
+  discord_error: 'Discordとの通信に失敗しました。しばらくしてから、やり直してください',
+  server_error: 'エラーが発生しました',
+}
+
+/** 失敗の文言。通信できなかったときは、その旨を出す。 */
+export function messageOf(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 0) return '通信できませんでした。しばらくしてから、やり直してください'
+    return MESSAGES[error.code] ?? MESSAGES.server_error!
+  }
+  return MESSAGES.server_error!
+}
+
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
+}

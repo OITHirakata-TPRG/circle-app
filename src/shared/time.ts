@@ -144,3 +144,17 @@ export function weekdayOf(date: string): number {
   if (!parsed) throw new Error(`invalid date: ${date}`)
   return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay()
 }
+
+/** `12/6(土)` の形。 */
+export function formatSlashDate(date: string): string {
+  const parsed = parseDate(date)
+  if (!parsed) throw new Error(`invalid date: ${date}`)
+  return `${parsed.month}/${parsed.day}(${WEEKDAYS[weekdayOf(date)]})`
+}
+
+/** `2026年12月` の形(月の見出し)。 */
+export function formatYearMonth(date: string): string {
+  const parsed = parseDate(date)
+  if (!parsed) throw new Error(`invalid date: ${date}`)
+  return `${parsed.year}年${parsed.month}月`
+}

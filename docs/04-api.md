@@ -581,7 +581,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | ファイル | 内容 |
 |---|---|
 | `routes/auth.ts` | 3.1〜3.3 |
-| `routes/me.ts` | 3.4、3.5、4章 |
+| `routes/me.ts` | 3.4、4章 |
+| `routes/home.ts` | 3.5 |
 | `routes/games.ts` | 5章、6章、6.6 |
 | `routes/users.ts` | 5.9 |
 | `routes/discord.ts` | 5.10 |
