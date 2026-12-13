@@ -22,6 +22,22 @@ import { PERIOD_LABEL } from '../../format'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 const PERIODS: Period[] = ['day', 'night']
+/** 日付の色。日曜は赤、土曜は青(今日は、太字にする)。 */
+function dateTone(date: string, today: string): string {
+  const day = weekdayOf(date)
+  const color =
+    day === 0
+      ? 'text-red-700 dark:text-red-400'
+      : day === 6
+        ? 'text-blue-700 dark:text-blue-400'
+        : date === today
+          ? 'text-accent'
+          : ''
+  return `${color} ${date === today ? 'font-bold' : ''}`
+}
+
+/** 枠線(日ごとの枠)は黒にして、日付と昼・夜の細い区切りと、見分けられるようにする。 */
+const FRAME = 'border-black dark:border-neutral-300'
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** 自分の入力の印(○/×)。未入力は、何も出さない。 */
@@ -51,6 +67,8 @@ export function Calendar() {
   const mine = useApi<ScheduleResponse>(`/api/me/schedule?from=${gridFrom}&to=${gridTo}`)
   // スマホで、日付をタップしたときに、下に出す日。初めは、今日(その月にないときは、1日)
   const [picked, setPicked] = useState<string | null>(null)
+  // 回を押したときに、カレンダーの下に出す、軽い詳細
+  const [openSessionId, setOpenSessionId] = useState<string | null>(null)
   const selected =
     picked && dates.includes(picked) && picked.startsWith(month)
       ? picked
@@ -77,6 +95,11 @@ export function Calendar() {
       ),
     [mine.state],
   )
+
+  const openSession =
+    calendar.state.status === 'ready'
+      ? (calendar.state.data.sessions.find((session) => session.id === openSessionId) ?? null)
+      : null
 
   const move = (target: string) => {
     const next = new URLSearchParams(params)
@@ -126,12 +149,12 @@ export function Calendar() {
       )}
 
       <div
-        className={`grid grid-cols-7 rounded border border-border bg-surface ${ready ? '' : 'opacity-60'}`}
+        className={`grid grid-cols-7 rounded border ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
       >
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
-            className={`border-b border-border py-1 text-center text-sm ${index === 0 ? 'text-red-700 dark:text-red-400' : index === 6 ? 'text-blue-700 dark:text-blue-400' : ''}`}
+            className={`border-b ${FRAME} py-1 text-center text-sm ${index === 0 ? 'text-red-700 dark:text-red-400' : index === 6 ? 'text-blue-700 dark:text-blue-400' : ''}`}
           >
             {day}
           </div>
@@ -143,7 +166,7 @@ export function Calendar() {
           return (
             <div
               key={date}
-              className={`border-b border-r border-border p-0 md:min-h-28 md:p-1 ${inMonth ? '' : 'opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
+              className={`border-b border-r ${FRAME} p-0 md:min-h-28 md:p-1 ${inMonth ? '' : 'opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
             >
               {/* スマホ: 日付と、昼・夜の2つのマーク(回があれば塗る。自分が参加する回があれば、枠を太くする) */}
               <button
@@ -153,9 +176,7 @@ export function Calendar() {
                 onClick={() => setPicked(date)}
                 className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 md:hidden ${date === selected ? 'outline outline-2 -outline-offset-2 outline-accent' : ''}`}
               >
-                <span className={date === today ? 'font-bold text-accent' : ''}>
-                  {Number(date.slice(8))}
-                </span>
+                <span className={dateTone(date, today)}>{Number(date.slice(8))}</span>
                 <span className="flex gap-1">
                   {PERIODS.map((period) => {
                     const here = sessions.filter((s) => s.period === period)
@@ -172,9 +193,7 @@ export function Calendar() {
 
               {/* PC: 日付と、昼・夜の2段(卓名と時刻)。あふれたら「+N」 */}
               <div className="hidden md:block">
-                <p className={`text-sm ${date === today ? 'font-bold text-accent' : ''}`}>
-                  {Number(date.slice(8))}
-                </p>
+                <p className={`text-sm ${dateTone(date, today)}`}>{Number(date.slice(8))}</p>
                 {/* 昼と夜の段は、同じ高さにそろえる(`auto-rows-fr`) */}
                 <div className="grid auto-rows-fr">
                   {PERIODS.map((period) => {
@@ -189,12 +208,14 @@ export function Calendar() {
                         <ul className="min-w-0 flex-1 space-y-0.5">
                           {here.slice(0, 2).map((session) => (
                             <li key={session.id}>
-                              <Link
-                                to={`/games/${session.gameId}`}
-                                className={`block truncate rounded px-1 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
+                              <button
+                                type="button"
+                                aria-pressed={session.id === openSessionId}
+                                onClick={() => setOpenSessionId(session.id)}
+                                className={`block w-full truncate rounded px-1 text-left ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'} ${session.id === openSessionId ? 'outline outline-2 outline-offset-1 outline-text' : ''}`}
                               >
                                 {toJstTime(session.startAt)} {session.gameName}
-                              </Link>
+                              </button>
                             </li>
                           ))}
                           {here.length > 2 && <li className="text-muted">+{here.length - 2}</li>}
@@ -232,16 +253,18 @@ export function Calendar() {
                 <ul className="space-y-1">
                   {here.map((session) => (
                     <li key={session.id}>
-                      <Link
-                        to={`/games/${session.gameId}`}
-                        className="flex min-h-11 items-center gap-2 underline"
+                      <button
+                        type="button"
+                        aria-pressed={session.id === openSessionId}
+                        onClick={() => setOpenSessionId(session.id)}
+                        className="flex min-h-11 w-full items-center gap-2 text-left underline"
                       >
                         <span>{toJstTime(session.startAt)}</span>
                         <span className={session.isParticipant ? 'font-bold' : ''}>
                           {session.gameName}
                         </span>
                         {session.isParticipant && <span className="text-sm text-accent">参加</span>}
-                      </Link>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -250,6 +273,38 @@ export function Calendar() {
           )
         })}
       </div>
+
+      {/* 回を押したときの、軽い詳細(ページは移動しない) */}
+      {openSession && (
+        <div
+          className="space-y-1 rounded border border-border bg-surface p-3"
+          role="region"
+          aria-label="回の詳細"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="min-w-0 break-all font-bold">{openSession.gameName}</h3>
+            <button
+              type="button"
+              aria-label="詳細を閉じる"
+              className="-mt-2 -mr-2 min-h-11 min-w-11"
+              onClick={() => setOpenSessionId(null)}
+            >
+              ✕
+            </button>
+          </div>
+          <p>
+            {formatMonthDayWeekday(openSession.date)} {PERIOD_LABEL[openSession.period]}{' '}
+            {toJstTime(openSession.startAt)}〜
+            {openSession.isParticipant && <span className="ml-2 text-accent">あなたも参加</span>}
+          </p>
+          <Link
+            to={`/games/${openSession.gameId}`}
+            className="inline-flex min-h-11 items-center text-accent underline"
+          >
+            卓の詳細を開く
+          </Link>
+        </div>
+      )}
     </section>
   )
 }

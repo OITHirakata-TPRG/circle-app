@@ -8,12 +8,14 @@ type Props = {
   value: string | null
   label: string
   className?: string
+  /** 予定のある枠のとき、メモの代わりに表示する文言。入力はできない */
+  lockedText?: string | null
   /** 空なら null で呼ぶ */
   onSave: (value: string | null) => void
 }
 
 /** メモの入力欄。入力欄から離れたとき、または、入力が止まって約1秒後に、保存する。50文字まで。 */
-export function NoteField({ value, label, className, onSave }: Props) {
+export function NoteField({ value, label, className, lockedText, onSave }: Props) {
   const [draft, setDraft] = useState(value ?? '')
   const [focused, setFocused] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -53,8 +55,9 @@ export function NoteField({ value, label, className, onSave }: Props) {
         type="text"
         aria-label={label}
         placeholder="メモ"
-        value={draft}
-        className="min-h-11 w-full rounded border border-border bg-surface px-2 text-base"
+        value={lockedText ?? draft}
+        readOnly={Boolean(lockedText)}
+        className={`min-h-11 w-full rounded border border-border px-2 text-base ${lockedText ? 'cursor-not-allowed bg-black/[0.05] text-muted dark:bg-white/[0.06]' : 'bg-surface'}`}
         onFocus={() => setFocused(true)}
         onChange={(event) => {
           // 50文字(絵文字も1文字)で止める
