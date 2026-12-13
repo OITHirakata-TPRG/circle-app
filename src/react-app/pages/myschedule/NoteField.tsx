@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NOTE_MAX_LENGTH, noteLength } from '../../../shared/schedule'
+import { NOTE_MAX_LENGTH } from '../../../shared/schedule'
 
 const SAVE_DELAY_MS = 1000
 
@@ -47,7 +47,6 @@ export function NoteField({ value, label, className, onSave }: Props) {
     [],
   )
 
-  const remaining = NOTE_MAX_LENGTH - noteLength(draft)
   return (
     <div className={className}>
       <input
@@ -69,7 +68,6 @@ export function NoteField({ value, label, className, onSave }: Props) {
           save(draft)
         }}
       />
-      {focused && <span className="text-xs text-muted">残り {remaining} 文字</span>}
     </div>
   )
 }
