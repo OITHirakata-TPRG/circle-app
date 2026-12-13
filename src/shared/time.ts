@@ -108,3 +108,39 @@ export function formatMonthDayWeekday(date: string): string {
   const weekday = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay()
   return `${parsed.month}月${parsed.day}日(${WEEKDAYS[weekday]})`
 }
+
+/** 2つの日付の差(日数)。`to` が後なら、正の数。 */
+export function daysBetween(from: string, to: string): number {
+  const a = parseDate(from)
+  const b = parseDate(to)
+  if (!a || !b) throw new Error(`invalid date: ${from} / ${to}`)
+  return Math.round(
+    (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86_400_000,
+  )
+}
+
+/** その月の末日。 */
+export function endOfMonth(date: string): string {
+  const parsed = parseDate(date)
+  if (!parsed) throw new Error(`invalid date: ${date}`)
+  const last = new Date(Date.UTC(parsed.year, parsed.month, 0))
+  return formatDate(last.getUTCFullYear(), last.getUTCMonth() + 1, last.getUTCDate())
+}
+
+/** 翌月の1日。 */
+export function startOfNextMonth(date: string): string {
+  return addDays(endOfMonth(date), 1)
+}
+
+/** `from` から `to` までの、すべての日付(両端を含む)。 */
+export function eachDate(from: string, to: string): string[] {
+  const count = daysBetween(from, to) + 1
+  return count > 0 ? Array.from({ length: count }, (_, i) => addDays(from, i)) : []
+}
+
+/** 曜日(0 = 日曜 〜 6 = 土曜)。 */
+export function weekdayOf(date: string): number {
+  const parsed = parseDate(date)
+  if (!parsed) throw new Error(`invalid date: ${date}`)
+  return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay()
+}

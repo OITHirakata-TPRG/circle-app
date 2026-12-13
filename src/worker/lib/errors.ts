@@ -30,6 +30,7 @@ export const errors = {
   unauthorized: () => new AppError(401, 'unauthorized', 'ログインが必要です'),
   forbidden: () => new AppError(403, 'forbidden', '権限がありません'),
   notFound: () => new AppError(404, 'not_found', '見つかりませんでした'),
+  outOfRange: () => new AppError(400, 'out_of_range', '指定できるのは、今日から来月末までです'),
   validation: (message: string) => new AppError(400, 'validation_error', message),
   rateLimited: (retryAfterSeconds: number) =>
     new AppError(429, 'rate_limited', '短時間に呼びすぎています', {
