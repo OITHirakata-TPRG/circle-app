@@ -305,6 +305,34 @@ export async function listConflicts(
 
 // ---- カレンダー ----
 
+/** 回の参加者(在籍中のみ)。「全員」の回は卓のメンバー、限定の回は選ばれた人。複数の回を、1回で取得する。 */
+export async function listCalendarMembers(
+  db: D1Database,
+  sessionIds: string[],
+): Promise<Map<string, DbUser[]>> {
+  const bySession = new Map<string, DbUser[]>()
+  if (sessionIds.length === 0) return bySession
+  const { results } = await db
+    .prepare(
+      `SELECT s.id AS session_id, u.id, u.discord_id, u.display_name, u.avatar, u.rank_level, u.term, u.is_admin, u.left_at
+       FROM game_sessions s JOIN users u ON u.left_at IS NULL AND (
+         (s.audience = 'all' AND EXISTS (
+            SELECT 1 FROM game_members m WHERE m.game_id = s.game_id AND m.user_id = u.id))
+         OR (s.audience = 'selected' AND EXISTS (
+            SELECT 1 FROM session_members sm WHERE sm.session_id = s.id AND sm.user_id = u.id)))
+       WHERE s.id IN (SELECT value FROM json_each(?1))
+       ORDER BY u.display_name LIMIT 5000`,
+    )
+    .bind(JSON.stringify(sessionIds))
+    .all<{ session_id: string } & Parameters<typeof toMember>[0]>()
+  for (const row of results) {
+    const list = bySession.get(row.session_id) ?? []
+    list.push(toMember(row))
+    bySession.set(row.session_id, list)
+  }
+  return bySession
+}
+
 export type CalendarRow = {
   id: string
   gameId: string

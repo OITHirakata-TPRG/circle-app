@@ -18,6 +18,7 @@ import type {
   ScheduleResponse,
 } from '../../../shared/types'
 import { useApi } from '../../api/useApi'
+import { Avatar } from '../../components/Avatar'
 import { PERIOD_LABEL } from '../../format'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
@@ -297,6 +298,21 @@ export function Calendar() {
             {toJstTime(openSession.startAt)}〜
             {openSession.isParticipant && <span className="ml-2 text-accent">あなたも参加</span>}
           </p>
+          <div>
+            <p className="text-sm text-muted">メンバー({openSession.members.length}人)</p>
+            {openSession.members.length === 0 ? (
+              <p className="text-muted">いません</p>
+            ) : (
+              <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                {openSession.members.map((member) => (
+                  <li key={member.id} className="flex items-center gap-1">
+                    <Avatar user={member} size={20} />
+                    <span className="break-all">{member.displayName}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <Link
             to={`/games/${openSession.gameId}`}
             className="inline-flex min-h-11 items-center text-accent underline"

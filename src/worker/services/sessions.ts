@@ -26,6 +26,7 @@ import {
   insertSession,
   isUniqueViolation,
   listCalendar,
+  listCalendarMembers,
   listConflicts,
   listStatusesOn,
   slotTaken,
@@ -284,5 +285,15 @@ export async function getCalendar(
   to: string,
 ): Promise<{ sessions: CalendarSession[] }> {
   assertRange(from, to)
-  return { sessions: await listCalendar(deps.db, user.id, from, to) }
+  const rows = await listCalendar(deps.db, user.id, from, to)
+  const members = await listCalendarMembers(
+    deps.db,
+    rows.map((row) => row.id),
+  )
+  return {
+    sessions: rows.map((row) => ({
+      ...row,
+      members: (members.get(row.id) ?? []).map(toUserSummary),
+    })),
+  }
 }

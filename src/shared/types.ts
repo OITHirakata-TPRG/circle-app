@@ -136,6 +136,8 @@ export type CalendarSession = {
   period: Period
   startAt: number
   isParticipant: boolean
+  /** 参加者(「全員」の回は卓のメンバー、限定の回は選ばれた人) */
+  members: UserSummary[]
 }
 
 export type MeResponse = {

@@ -687,6 +687,13 @@ describe('空き状況とカレンダー', () => {
       ['2026-12-21', '卓A', false], // 限定の回(一般さんは不参加)も見える
     ])
     expect((await month(who.junior)).map((s) => s.isParticipant)).toEqual([false, false])
+    // 参加者(メンバー)も返る。「全員」の回は卓のメンバー、限定の回は選ばれた人
+    const members = async (me: Me) =>
+      (
+        (await json(await call(me, 'GET', '/api/calendar?from=2026-12-01&to=2026-12-31')))
+          .sessions as { members: unknown[] }[]
+      ).map((s) => s.members.length)
+    expect((await members(who.member))[0]).toBeGreaterThan(0)
     expect(
       (await call(who.member, 'GET', '/api/calendar?from=2026-12-01&to=2027-03-04')).status,
     ).toBe(400)

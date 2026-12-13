@@ -12,11 +12,7 @@ import { toJstTime } from '../../../shared/time'
 import { Avatar } from '../../components/Avatar'
 import { PERIOD_LABEL } from '../../format'
 
-type Cell =
-  | { kind: 'ok' }
-  | { kind: 'ng'; note: string | null }
-  | { kind: 'lock'; gameName: string }
-  | { kind: 'none' }
+type Cell = 'ok' | 'ng' | 'none'
 
 type Row = {
   date: string
@@ -42,22 +38,16 @@ function buildRows(data: AvailabilityResponse, from: string, to: string): Row[] 
         const status = entry ? (period === 'day' ? entry.dayStatus : entry.nightStatus) : null
         const note = entry ? (period === 'day' ? entry.dayNote : entry.nightNote) : null
         const lock = lockOf.get(`${user.id}|${date}|${period}`)
-        // ロックされた枠は、×と同じ扱い
-        const cell: Cell = lock
-          ? { kind: 'lock', gameName: lock }
-          : status === 'ok'
-            ? { kind: 'ok' }
-            : status === 'ng'
-              ? { kind: 'ng', note }
-              : { kind: 'none' }
-        return { user, cell, note }
+        // ロックされた枠は、×と同じ扱い。メモには、「予定あり(卓名)」を表示する
+        const cell: Cell = lock ? 'ng' : status === 'ok' ? 'ok' : status === 'ng' ? 'ng' : 'none'
+        return { user, cell, note: lock ? `予定あり(${lock})` : note }
       })
       rows.push({
         date,
         period,
         cells,
         // GMを含む全員が○で、ロックがない枠。未入力が1人でもいれば、ハイライトしない
-        allOk: cells.length > 0 && cells.every(({ cell }) => cell.kind === 'ok'),
+        allOk: cells.length > 0 && cells.every(({ cell }) => cell === 'ok'),
         confirmed: data.sessions.find((s) => s.date === date && s.period === period),
       })
     }
@@ -67,28 +57,22 @@ function buildRows(data: AvailabilityResponse, from: string, to: string): Row[] 
 
 function CellView({ cell, note }: { cell: Cell; note: string | null }) {
   const [open, setOpen] = useState(false)
-  const mark =
-    cell.kind === 'ok' ? (
-      <span className="text-green-700 dark:text-green-400">○</span>
-    ) : cell.kind === 'ng' ? (
-      <span className="text-red-700 dark:text-red-400">×</span>
-    ) : cell.kind === 'lock' ? (
-      <span className="block max-w-24 truncate rounded bg-gray-200 px-1 text-sm text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-        予定あり({cell.gameName})
-      </span>
-    ) : (
-      <span className="text-muted">-</span>
-    )
   return (
-    <div className="flex min-w-16 flex-col items-center">
-      {mark}
+    <div className="flex min-w-16 flex-col items-center text-center">
+      {cell === 'ok' ? (
+        <span className="text-green-700 dark:text-green-400">○</span>
+      ) : cell === 'ng' ? (
+        <span className="text-red-700 dark:text-red-400">×</span>
+      ) : (
+        <span className="text-muted">-</span>
+      )}
       {note && (
         // メモは、1行に切り詰めて表示し、タップで全文を読める
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className={`max-w-24 text-left text-xs text-muted ${open ? 'whitespace-normal break-all' : 'truncate'}`}
+          className={`max-w-24 text-center text-xs text-muted ${open ? 'whitespace-normal break-all' : 'truncate'}`}
         >
           {note}
         </button>
@@ -97,7 +81,7 @@ function CellView({ cell, note }: { cell: Cell; note: string | null }) {
   )
 }
 
-/** 卓の空き状況(行 = 日付 × 昼/夜、列 = メンバー)。全員○の枠をハイライトし、GM・管理者は、そこから確定に進める。 */
+/** 卓の空き状況(行 = 日付 × 昼/夜、列 = メンバー)。GM・管理者は、各枠から確定に進める。 */
 export function Availability({
   data,
   from,
@@ -179,10 +163,7 @@ export function Availability({
                 const mergedWithPrevious = previous?.date === row.date
                 const mergedWithNext = next?.date === row.date
                 return (
-                  <tr
-                    key={`${row.date}-${row.period}`}
-                    className={`border-t border-border ${row.allOk ? 'outline outline-2 -outline-offset-2 outline-accent' : ''}`}
-                  >
+                  <tr key={`${row.date}-${row.period}`} className="border-t border-border">
                     {!mergedWithPrevious && (
                       <th
                         scope="row"
@@ -196,27 +177,22 @@ export function Availability({
                       {PERIOD_LABEL[row.period]}
                     </td>
                     {row.cells.map(({ user, cell, note }) => (
-                      <td key={user.id} className="px-2 py-1 align-top">
+                      <td key={user.id} className="px-2 py-1 text-center align-middle">
                         <CellView cell={cell} note={note} />
                       </td>
                     ))}
-                    <td className="px-2 py-1 text-sm">
+                    <td className="px-2 py-1 text-center text-sm">
                       {row.confirmed ? (
                         <span className="font-bold">
                           確定: {toJstTime(row.confirmed.startAt)}〜
                         </span>
-                      ) : row.allOk ? (
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="font-bold text-accent">全員OK</span>
-                          {canManage && (
-                            <Link
-                              to={`/games/${gameId}?session=new&date=${row.date}&period=${row.period}`}
-                              className="inline-flex min-h-11 items-center rounded bg-accent px-3 font-medium text-on-accent"
-                            >
-                              この枠で確定
-                            </Link>
-                          )}
-                        </div>
+                      ) : canManage ? (
+                        <Link
+                          to={`/games/${gameId}?session=new&date=${row.date}&period=${row.period}`}
+                          className="inline-flex min-h-7 items-center whitespace-nowrap rounded bg-accent px-2 text-xs font-medium text-on-accent"
+                        >
+                          この枠で確定
+                        </Link>
                       ) : null}
                     </td>
                   </tr>

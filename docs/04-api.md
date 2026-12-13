@@ -340,7 +340,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 ```
 - `members` は、GMを含む、在籍中のメンバー。
 - `locks` は、そのメンバーが参加する、確定済みの回がある枠(別の卓も含む)。**限定の回の存在も、全員に見える**(秘匿するのは卓の内容)。
-- 「全員○」のハイライトは、画面が計算する。ロックされた枠は、×として扱う。
+- 「全員○の枠だけ」の絞り込みは、画面が計算する。ロックされた枠は、×として扱う。
 
 ### 5.9 `GET /api/users/options`
 - **権限**: ログイン。ユーザー選択(`UserPicker`)用の、最小限の一覧。
@@ -432,11 +432,13 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 {
   "sessions": [
     { "id": "…", "gameId": "…", "gameName": "…", "date": "2026-12-12",
-      "period": "night", "startAt": 1796558400, "isParticipant": true }
+      "period": "night", "startAt": 1796558400, "isParticipant": true,
+      "members": [ { "id": "…", "displayName": "…", "avatarUrl": "…", "rankLevel": 3, "term": 12 } ] }
   ]
 }
 ```
 - `isParticipant` は、自分が参加する回か(自分が参加する回を濃く表示するために使う)。
+- `members` は、その回の参加者(在籍中のみ)。「全員」の回は卓のメンバー、限定の回は選ばれた人。カレンダーの軽い詳細に表示する。
 
 ---
 
