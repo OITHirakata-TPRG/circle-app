@@ -7,6 +7,7 @@ type NavItem = { to: string; label: string; end?: boolean }
 // 段階が進むたびに、項目を足す(卓、管理者だけの「管理」)
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'ホーム', end: true },
+  { to: '/games', label: '卓' },
   { to: '/myschedule', label: '自分の予定' },
 ]
 

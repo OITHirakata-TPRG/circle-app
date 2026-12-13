@@ -1,19 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { monthProgress, type Progress } from '../../shared/schedule'
-import {
-  endOfNextMonth,
-  formatMonthDayWeekday,
-  toJstDate,
-  toJstTime,
-  todayJst,
-} from '../../shared/time'
+import { endOfNextMonth, todayJst } from '../../shared/time'
 import type { HomeGame, HomeResponse, ScheduleResponse } from '../../shared/types'
 import { useApi } from '../api/useApi'
 import { useMe } from '../auth/context'
 import { ErrorScreen, LoadingScreen } from '../components/Screens'
-
-const PERIOD_LABEL = { day: '昼', night: '夜' } as const
+import { formatSession } from '../format'
+import { Calendar } from './home/Calendar'
 
 function NextSession({ game }: { game: HomeGame }) {
   const next = game.next
@@ -21,9 +15,7 @@ function NextSession({ game }: { game: HomeGame }) {
     <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-3 py-2 last:border-b-0">
       <span className="min-w-0 truncate font-bold">{game.name}</span>
       <span className={next ? '' : 'text-muted'}>
-        {next
-          ? `${formatMonthDayWeekday(toJstDate(next.startAt))} ${toJstTime(next.startAt)}(${PERIOD_LABEL[next.period]})`
-          : '次回: 未定'}
+        {next ? formatSession(next.startAt, next.period) : '次回: 未定'}
       </span>
     </li>
   )
@@ -41,7 +33,7 @@ function ProgressRow({ label, progress }: { label: string; progress: Progress })
   )
 }
 
-/** ホーム: 次の予定(自分が参加する卓)、記入状況。カレンダーは、段階③で足す。 */
+/** ホーム: 次の予定(自分が参加する卓)、記入状況、カレンダー。 */
 export function HomePage() {
   const me = useMe()
   // 開いた時点の今日(JST)
@@ -104,6 +96,8 @@ export function HomePage() {
           自分の予定を入力する
         </Link>
       </section>
+
+      <Calendar />
     </section>
   )
 }
