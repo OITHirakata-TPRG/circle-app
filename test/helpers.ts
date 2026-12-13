@@ -55,6 +55,8 @@ export function makeDeps(discord: DiscordClient, patch: Partial<Deps> = {}): Dep
 
 export async function resetDb(): Promise<void> {
   await env.DB.batch([
+    // 卓は、ユーザーを消しても残る(GMが NULL になるだけ)ので、先に消す
+    env.DB.prepare('DELETE FROM games'),
     env.DB.prepare('DELETE FROM users'),
     env.DB.prepare('DELETE FROM audit_logs'),
   ])

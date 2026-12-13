@@ -4,8 +4,11 @@ import { useAuth, useMe } from '../auth/context'
 
 type NavItem = { to: string; label: string; end?: boolean }
 
-// 段階が進むたびに、項目を足す(卓、自分の予定、管理者だけの「管理」)
-const NAV_ITEMS: NavItem[] = [{ to: '/', label: 'ホーム', end: true }]
+// 段階が進むたびに、項目を足す(卓、管理者だけの「管理」)
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'ホーム', end: true },
+  { to: '/myschedule', label: '自分の予定' },
+]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center px-3 ${isActive ? 'font-bold text-accent' : 'text-muted'}`

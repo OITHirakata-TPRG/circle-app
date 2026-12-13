@@ -6,6 +6,7 @@ import { apiHeaders, countryGate, limitBody, originCheck } from './middleware/ba
 import type { AppEnv } from './middleware/context'
 import { authRoutes } from './routes/auth'
 import { circleRoutes } from './routes/circle'
+import { homeRoutes } from './routes/home'
 import { meRoutes } from './routes/me'
 import { userRoutes } from './routes/users'
 
@@ -15,6 +16,7 @@ const errorBody = (code: string, message: string) => ({ error: { code, message }
 const routes = new Hono<AppEnv>()
   .route('/api/auth', authRoutes)
   .route('/api/me', meRoutes)
+  .route('/api/home', homeRoutes)
   .route('/api/users', userRoutes)
   .route('/api/circle', circleRoutes)
 

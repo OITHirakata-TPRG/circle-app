@@ -50,3 +50,12 @@ describe('JST', () => {
     expect(formatMonthDayWeekday('2026-12-12')).toBe('12月12日(土)')
   })
 })
+
+import { formatSlashDate, formatYearMonth } from '../src/shared/time'
+
+describe('日付の整形(画面用)', () => {
+  it('12/6(土) と 2026年12月', () => {
+    expect(formatSlashDate('2026-12-12')).toBe('12/12(土)')
+    expect(formatYearMonth('2026-12-12')).toBe('2026年12月')
+  })
+})
