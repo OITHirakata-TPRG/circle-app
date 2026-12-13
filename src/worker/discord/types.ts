@@ -45,6 +45,12 @@ export class DiscordError extends Error {
   }
 }
 
+/** ロール付与Botのトークンで行う操作(パネルのボタンで、メンバーのロールを付与・解除する)。 */
+export interface RolesClient {
+  addRole(userId: string, roleId: string, reason: string): Promise<void>
+  removeRole(userId: string, roleId: string, reason: string): Promise<void>
+}
+
 /** サーバー情報の読み取りは、すべて予定管理Bot(メイン)のトークンで行う。 */
 export interface DiscordClient {
   /** サーバーの全メンバー(ページ送りして、すべて取得する) */

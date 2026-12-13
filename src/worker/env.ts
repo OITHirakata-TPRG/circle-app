@@ -21,6 +21,8 @@ const jsonString = <T extends z.ZodType>(schema: T) =>
 const schema = z.object({
   DISCORD_CLIENT_SECRET: z.string().min(1),
   DISCORD_BOT_TOKEN_MAIN: z.string().min(1),
+  // ロール付与Bot(ボタンの押下で、ロールを付与・解除する)。未設定なら、ボタンは「変更できませんでした」になる
+  DISCORD_BOT_TOKEN_ROLES: z.string().min(1).optional(),
   DISCORD_GUILD_ID: z.string().regex(/^\d+$/),
   DISCORD_APP_ID_MAIN: z.string().regex(/^\d+$/),
   // Interactionsの署名の検証用(公開鍵。秘密ではない)。Botごと。使うBotの分だけ設定する
@@ -57,6 +59,7 @@ export type AppConfig = {
   publicKeys: { main?: string; roles?: string; dice?: string }
   clientSecret: string
   botTokenMain: string
+  botTokenRoles: string | undefined
   adminRoleId: string
   adminChannelId: string | undefined
   /** 通知先の候補にする、フォーラム(未設定なら、通知先は選べない) */
@@ -115,6 +118,7 @@ export function loadEnv(env: Env): AppConfig {
     },
     clientSecret: value.DISCORD_CLIENT_SECRET,
     botTokenMain: value.DISCORD_BOT_TOKEN_MAIN,
+    botTokenRoles: value.DISCORD_BOT_TOKEN_ROLES,
     adminRoleId: value.ADMIN_ROLE_ID,
     adminChannelId: value.ADMIN_CHANNEL_ID,
     forumChannelId: value.FORUM_CHANNEL_ID,

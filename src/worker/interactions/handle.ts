@@ -7,6 +7,7 @@ import type { Deps } from '../services/deps'
 import type { InteractionContext } from './context'
 import { MSG } from './messages'
 import { runAutocomplete } from './main/handlers/autocomplete'
+import { runRoleButton } from './roles/button'
 import { MAIN_REGISTRY } from './registry'
 import { clip, deferred, ephemeral, pong } from './responses'
 import { BotMessage, InteractionType, type Interaction, type InteractionResponse } from './types'
@@ -42,6 +43,9 @@ export async function handleInteraction(input: {
   const ctx: InteractionContext = { deps, interaction, origin: input.origin }
   try {
     if (bot === 'main') return await handleMain(ctx, defer)
+    if (bot === 'roles' && interaction.type === InteractionType.Component) {
+      return await runRoleButton(ctx)
+    }
     return ephemeral(MSG.error)
   } catch (error) {
     return ephemeral(messageOf(error))
