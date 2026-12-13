@@ -124,6 +124,7 @@ pnpm dev                            # http://localhost:5173
 | `db:migrate:local` / `db:migrate:dev` / `db:migrate:prod` | マイグレーションの適用(ローカル / 開発用 / 本番) |
 | `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
 | `db:backup` | `wrangler d1 export` で、バックアップのSQLを保存(`scripts/backup.ts`) |
+| `discord:ids` | フォーラムのタグ・ロール・チャンネルのIDの一覧を表示する(`FORUM_TAG_IDS` などに入れる値を調べる。`.dev.vars` のBotトークンとサーバーIDを読む。読み取りだけ) |
 | `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`) |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |
 

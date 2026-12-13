@@ -63,6 +63,7 @@
     "db:migrate:prod": "wrangler d1 migrations apply DB --remote",
     "db:seed:local": "wrangler d1 execute DB --local --file=scripts/seed.sql",
     "db:backup": "node scripts/backup.ts",
+    "discord:ids": "node scripts/discord-ids.ts",
     "commands:register": "node scripts/register-commands.ts",
     "preview": "pnpm build && vite preview",
     "deploy:dev": "vite build --mode dev && wrangler deploy",
