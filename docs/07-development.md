@@ -116,12 +116,13 @@ pnpm dev                            # http://localhost:5173
 |---|---|
 | `dev` | 開発サーバー(画面とWorkerを、同時に動かす) |
 | `build` | 型チェックと、ビルド |
-| `check` | `typecheck`、`lint`、`format:check`、`test` を、まとめて実行(CIでも使う) |
+| `check` | `typecheck`、`lint`、`format:check`、`test`、`verify:build` を、まとめて実行(CIでも使う) |
+| `verify:build` | `build` のあとに `scripts/verify-build.ts` を実行し、**本番のビルドに、開発用の機能が含まれていないこと**を確かめる(4.4)。`check` の中でビルドも行うので、Workers Buildsのビルドコマンド(11.5)では、ビルドが2回走る(数秒) |
 | `build:verify` | `build` のあとに `wrangler deploy --dry-run` を実行し、バインディングと設定を確認する(12章の「`build` のあとの確認」) |
 | `typecheck` / `lint` / `format` / `format:check` / `test` | それぞれ |
 | `types` | `wrangler types`(`worker-configuration.d.ts` の生成) |
 | `db:migrate:local` / `db:migrate:dev` / `db:migrate:prod` | マイグレーションの適用(ローカル / 開発用 / 本番) |
-| `db:seed:local` | 初期データ(ローカル専用) |
+| `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
 | `db:backup` | `wrangler d1 export` で、バックアップのSQLを保存(`scripts/backup.ts`) |
 | `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`) |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |
@@ -212,6 +213,7 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 - **GitHubの既定のブランチは `main`**(リポジトリの標準の形)。Dependabotは、既定のブランチの設定ファイルを読むので、**年1回だけ、既定のブランチを、一時的に `develop` に変えて使う**(`main` には、pushしない。`08-operations.md` の8.6)。
 - **PRを作るときは、向き先(base)を `develop` にする**(既定が `main` のため、画面の初期値は `main`。間違えやすいので注意する。リリースのPRだけ、`main` 向け)。
 - **仕様を変えたときは、コードと同じPRで、`docs/` も更新する。**
+- **PRのテンプレート**: `.github/pull_request_template.md`(通常のPR)と、`.github/PULL_REQUEST_TEMPLATE/release.md`(リリースのPR。URLに `?template=release.md` を付けて作る)。チェックリストは、AGENTS.md の「守るルール」と合わせる。
 
 ### 6.4 ブランチ保護
 **目標**: `main` と `develop` に、**直接のpushを禁止し、PRだけを許可**する(CIの成功も、マージの条件にする)。
@@ -350,6 +352,7 @@ Cloudflareの、**Gitと連携したビルド・デプロイの機能**を使う
 | 日時が、ずれる | `getHours()` など、実行環境のタイムゾーンに依存するメソッドを使っている。JST用の関数を使う |
 | `wrangler login` で、ブラウザが開かない(WSL) | 表示されたURLを、手動で開く。または、APIトークン(`CLOUDFLARE_API_TOKEN`)を使う |
 | ローカルのDBを初期化したい | `.wrangler/state/` を削除して、`db:migrate:local` と `db:seed:local` をやり直す |
+| `pnpm dev` が「This Worker requires compatibility date … newest date supported by this server binary」で起動しない | `wrangler.jsonc` の `compatibility_date` が、`@cloudflare/vite-plugin` の `workerd` の対応より新しい。`wrangler` や Vitest が対応していても、`pnpm dev` が使うものが古いことがある。エラーに出る日付以前にする(`08-operations.md` の8章) |
 | `pnpm deploy` を実行したら、別のコマンドが動いた | pnpmの組み込みの `deploy`(ワークスペースのパッケージを配布するコマンド)と、名前が衝突している。スクリプトは `deploy:prod` の名前で呼ぶ |
 
 ---

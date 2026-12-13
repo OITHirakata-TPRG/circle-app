@@ -1,0 +1,105 @@
+import { z } from 'zod'
+import { MOCK_ENV } from './dev/fixtures'
+import { log } from './lib/log'
+
+// 環境変数の検証(docs/06-internals.md の3章)。値は、ダッシュボード(ローカルは .dev.vars)で管理する。
+// 段階①で使うものだけを必須にする。ロール付与Bot・フォーラム関係は、使う段階(⑤・④)で必須にする。
+
+const jsonString = <T extends z.ZodType>(schema: T) =>
+  z
+    .string()
+    .transform((value, ctx) => {
+      try {
+        return JSON.parse(value) as unknown
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'JSONとして読めません' })
+        return z.NEVER
+      }
+    })
+    .pipe(schema)
+
+const schema = z.object({
+  DISCORD_CLIENT_SECRET: z.string().min(1),
+  DISCORD_BOT_TOKEN_MAIN: z.string().min(1),
+  DISCORD_GUILD_ID: z.string().regex(/^\d+$/),
+  DISCORD_APP_ID_MAIN: z.string().regex(/^\d+$/),
+  ADMIN_ROLE_ID: z.string().regex(/^\d+$/),
+  ADMIN_CHANNEL_ID: z.string().regex(/^\d+$/).optional(),
+  RANK_ROLE_MAP: jsonString(z.record(z.string(), z.number().int().min(1))),
+  TERM_ROLE_PREFIX: z.string().default(''),
+  TERM_ROLE_SUFFIX: z.string().default('期'),
+  TERM_ROLE_MAP: jsonString(z.record(z.string(), z.number().int().min(1))).optional(),
+  ALLOWED_COUNTRIES: jsonString(z.array(z.string())).optional(),
+  DEV_LOGIN: z.string().optional(),
+  DEV_NOW: z.string().optional(),
+  DISCORD_MOCK: z.string().optional(),
+})
+
+export type AppConfig = {
+  guildId: string
+  appIdMain: string
+  clientSecret: string
+  botTokenMain: string
+  adminRoleId: string
+  adminChannelId: string | undefined
+  rankRoleMap: Record<string, number>
+  termPrefix: string
+  termSuffix: string
+  termRoleMap: Record<string, number> | undefined
+  allowedCountries: string[]
+  /** 開発用のビルドで、`DEV_LOGIN=1` のときだけ true */
+  devLogin: boolean
+  devNow: string | undefined
+  /** 開発用のビルドで、`DISCORD_MOCK=1` のときだけ true */
+  discordMock: boolean
+}
+
+const cache = new WeakMap<object, AppConfig>()
+
+function readRaw(env: Env): Record<string, string> {
+  const source = env as unknown as Record<string, unknown>
+  const raw: Record<string, string> = {}
+  for (const key of Object.keys(schema.shape)) {
+    const value = source[key]
+    // TERM_ROLE_PREFIX / SUFFIX だけは、空文字に意味がある(接頭辞・接尾辞なし)
+    const keepEmpty = key === 'TERM_ROLE_PREFIX' || key === 'TERM_ROLE_SUFFIX'
+    if (typeof value === 'string' && (value !== '' || keepEmpty)) raw[key] = value
+  }
+  if (import.meta.env.DEV && raw.DISCORD_MOCK === '1') {
+    for (const [key, value] of Object.entries(MOCK_ENV)) raw[key] ??= value
+  }
+  return raw
+}
+
+/** 環境変数を検証して返す。不足があれば、何が足りないかをログに出して、例外にする。 */
+export function loadEnv(env: Env): AppConfig {
+  const cached = cache.get(env)
+  if (cached) return cached
+
+  const parsed = schema.safeParse(readRaw(env))
+  if (!parsed.success) {
+    const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))]
+    log('env.invalid', { names: names.join(',') })
+    throw new Error(`環境変数が不正です: ${names.join(', ')}`)
+  }
+
+  const value = parsed.data
+  const config: AppConfig = {
+    guildId: value.DISCORD_GUILD_ID,
+    appIdMain: value.DISCORD_APP_ID_MAIN,
+    clientSecret: value.DISCORD_CLIENT_SECRET,
+    botTokenMain: value.DISCORD_BOT_TOKEN_MAIN,
+    adminRoleId: value.ADMIN_ROLE_ID,
+    adminChannelId: value.ADMIN_CHANNEL_ID,
+    rankRoleMap: value.RANK_ROLE_MAP,
+    termPrefix: value.TERM_ROLE_PREFIX,
+    termSuffix: value.TERM_ROLE_SUFFIX,
+    termRoleMap: value.TERM_ROLE_MAP,
+    allowedCountries: value.ALLOWED_COUNTRIES ?? [],
+    devLogin: import.meta.env.DEV && value.DEV_LOGIN === '1',
+    devNow: import.meta.env.DEV ? value.DEV_NOW : undefined,
+    discordMock: import.meta.env.DEV && value.DISCORD_MOCK === '1',
+  }
+  cache.set(env, config)
+  return config
+}
