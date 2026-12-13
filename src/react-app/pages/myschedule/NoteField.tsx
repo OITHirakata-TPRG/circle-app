@@ -7,12 +7,13 @@ type Props = {
   /** 現在の保存値 */
   value: string | null
   label: string
+  className?: string
   /** 空なら null で呼ぶ */
   onSave: (value: string | null) => void
 }
 
 /** メモの入力欄。入力欄から離れたとき、または、入力が止まって約1秒後に、保存する。50文字まで。 */
-export function NoteField({ value, label, onSave }: Props) {
+export function NoteField({ value, label, className, onSave }: Props) {
   const [draft, setDraft] = useState(value ?? '')
   const [focused, setFocused] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -48,15 +49,14 @@ export function NoteField({ value, label, onSave }: Props) {
 
   const remaining = NOTE_MAX_LENGTH - noteLength(draft)
   return (
-    <label className="block text-sm">
-      <span className="text-muted">{label}</span>
+    <div className={className}>
       <input
         type="text"
+        aria-label={label}
+        placeholder="メモ"
         value={draft}
-        className="mt-1 min-h-11 w-full rounded border border-border bg-surface px-2 text-base"
-        onFocus={() => {
-          setFocused(true)
-        }}
+        className="min-h-11 w-full rounded border border-border bg-surface px-2 text-base"
+        onFocus={() => setFocused(true)}
         onChange={(event) => {
           // 50文字(絵文字も1文字)で止める
           const next = [...event.target.value].slice(0, NOTE_MAX_LENGTH).join('')
@@ -69,9 +69,7 @@ export function NoteField({ value, label, onSave }: Props) {
           save(draft)
         }}
       />
-      <span className="text-muted" aria-live="off">
-        残り {remaining} 文字
-      </span>
-    </label>
+      {focused && <span className="text-xs text-muted">残り {remaining} 文字</span>}
+    </div>
   )
 }

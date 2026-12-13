@@ -7,13 +7,13 @@ import { useMySchedule } from '../api/schedule'
 import { useAuth } from '../auth/context'
 import { ErrorScreen, LoadingScreen } from '../components/Screens'
 import { useToast } from '../components/toast-context'
-import { DetailRow } from './myschedule/DetailRow'
+import { DETAIL_GRID, DetailRow } from './myschedule/DetailRow'
 import { SymbolRow } from './myschedule/SymbolRow'
 import { useScheduleMode, type ScheduleMode } from './myschedule/use-mode'
 
 const MODES: { value: ScheduleMode; label: string }[] = [
-  { value: 'symbol', label: '記号モード' },
-  { value: 'detail', label: '○×とメモのモード' },
+  { value: 'symbol', label: '通常モード(×△○◎)' },
+  { value: 'detail', label: '詳細モード(昼夜別・メモ)' },
 ]
 
 /** 自分の予定の入力(`/myschedule`)。今日から翌月末までを、縦に並べる。保存は、操作した時点で、すぐに行う。 */
@@ -36,17 +36,9 @@ export function MySchedulePage() {
   if (state.status === 'error') return <ErrorScreen onRetry={reload} />
 
   /** 失敗したら、先に反映した表示は、元に戻る(`useMySchedule`)。トーストで知らせる。 */
-  async function save(date: string, patch: SchedulePatch, undo?: SchedulePatch) {
+  async function save(date: string, patch: SchedulePatch) {
     try {
       await update(date, patch)
-      if (undo) {
-        toast({
-          message: '解除しました',
-          actionLabel: '元に戻す',
-          durationMs: 5000,
-          onAction: () => void save(date, undo),
-        })
-      }
     } catch (error) {
       if (isUnauthorized(error)) reloadAuth()
       else toast({ message: messageOf(error) })
@@ -79,12 +71,19 @@ export function MySchedulePage() {
       </div>
 
       <div className="space-y-1 text-sm text-muted">
-        <p>
-          <span className="text-red-700 dark:text-red-400">×</span> 昼も夜も空いていない /{' '}
-          <span className="text-yellow-700 dark:text-yellow-400">△</span> 夜だけ空いている /{' '}
-          <span className="text-green-700 dark:text-green-400">○</span> 昼だけ空いている /{' '}
-          <span className="text-blue-700 dark:text-blue-400">◎</span> 昼も夜も空いている
-        </p>
+        {mode === 'detail' ? (
+          <p>
+            <span className="text-red-700 dark:text-red-400">×</span> 空いていない /{' '}
+            <span className="text-green-700 dark:text-green-400">○</span> 昼だけ空いている
+          </p>
+        ) : (
+          <p>
+            <span className="text-red-700 dark:text-red-400">×</span> 昼も夜も空いていない /{' '}
+            <span className="text-yellow-700 dark:text-yellow-400">△</span> 夜だけ空いている /{' '}
+            <span className="text-green-700 dark:text-green-400">○</span> 昼だけ空いている /{' '}
+            <span className="text-blue-700 dark:text-blue-400">◎</span> 昼も夜も空いている
+          </p>
+        )}
         <p>選択中のボタンを、もう一度押すと、未入力に戻ります。メモは全員に見えます。</p>
       </div>
 
@@ -100,7 +99,15 @@ export function MySchedulePage() {
                   className="sticky top-0 z-10 border-b border-border bg-bg px-2 py-1 font-bold"
                   role="presentation"
                 >
-                  {heading}
+                  {mode === 'detail' ? (
+                    <div className={`${DETAIL_GRID} items-center`}>
+                      <span>{heading}</span>
+                      <span className="text-center">昼</span>
+                      <span className="text-center">夜</span>
+                    </div>
+                  ) : (
+                    heading
+                  )}
                 </li>
               )}
               <Row
@@ -108,7 +115,7 @@ export function MySchedulePage() {
                 today={today}
                 entry={state.entries[date]}
                 slots={locksByDate.get(date)}
-                onUpdate={(patch, undo) => void save(date, patch, undo)}
+                onUpdate={(patch) => void save(date, patch)}
               />
             </Fragment>
           )

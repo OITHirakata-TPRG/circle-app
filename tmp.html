@@ -1,0 +1,89 @@
+<table class="w-full text-sm">
+  <thead>
+    <tr
+      class="border-b border-slate-200 bg-slate-50/80 text-left text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400"
+    >
+      <th class="py-2.5 px-3 w-28">日付</th>
+      <th class="py-2.5 px-3">☀️ 昼 (13:00〜)</th>
+      <th class="py-2.5 px-3">🌙 夜 (21:00〜)</th>
+    </tr>
+  </thead>
+  <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+    <tr
+      class="transition hover:bg-slate-50/50 dark:hover:bg-slate-900/30 bg-indigo-50/40 dark:bg-indigo-950/20"
+    >
+      <td class="py-2.5 px-3 whitespace-nowrap">
+        <input type="hidden" value="2026-12-13" name="dates" /><input
+          type="hidden"
+          value=""
+          name="2026-12-13.day_status"
+        /><input type="hidden" value="" name="2026-12-13.night_status" /><input
+          type="hidden"
+          value=""
+          name="2026-12-13.day_note"
+        /><input type="hidden" value="" name="2026-12-13.night_note" />
+        <div class="flex items-center gap-1.5">
+          <span class="h-1.5 w-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span
+          ><span class="font-semibold text-rose-600 dark:text-rose-400"
+            >12-13<span class="text-xs font-normal ml-0.5">(日)</span></span
+          ><span
+            class="rounded bg-indigo-100 px-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300"
+            >今日</span
+          >
+        </div>
+      </td>
+      <td class="py-2.5 px-3">
+        <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+          <div
+            class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950 shrink-0"
+          >
+            <button
+              type="button"
+              class="rounded px-2 py-0.5 text-xs font-bold transition text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="OK"
+            >
+              ◯</button
+            ><button
+              type="button"
+              class="rounded px-2 py-0.5 text-xs font-bold transition text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="NG"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            placeholder="メモ (例: 14時〜)"
+            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 py-1 text-xs min-w-28"
+            value=""
+          />
+        </div>
+      </td>
+      <td class="py-2.5 px-3">
+        <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+          <div
+            class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-950 shrink-0"
+          >
+            <button
+              type="button"
+              class="rounded px-2 py-0.5 text-xs font-bold transition text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="OK"
+            >
+              ◯</button
+            ><button
+              type="button"
+              class="rounded px-2 py-0.5 text-xs font-bold transition text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              title="NG"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            placeholder="メモ (例: 14時〜)"
+            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 py-1 text-xs min-w-28"
+            value=""
+          />
+        </div>
+      </td>
+    </tr>
+  </tbody>
+</table>
