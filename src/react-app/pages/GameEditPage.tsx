@@ -8,12 +8,13 @@ import { useMe } from '../auth/context'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErrorScreen, LoadingScreen } from '../components/Screens'
 import { useToast } from '../components/toast-context'
+import { ThreadPicker } from '../components/ThreadPicker'
 import { UserPicker } from '../components/UserPicker'
 import { NotFoundPage } from './NotFoundPage'
 
 const NAME_MAX = 50
 
-/** 卓の編集(`/games/:id/edit`)。GM・管理者だけ。通知先の選択は、段階④で追加する。 */
+/** 卓の編集(`/games/:id/edit`)。GM・管理者だけ。通知先のスレッドも、ここで選ぶ。 */
 export function GameEditPage() {
   const { id = '' } = useParams()
   const { state, reload } = useApi<GameDetail>(`/api/games/${id}`)
@@ -34,6 +35,9 @@ function EditForm({ game }: { game: GameDetail }) {
   const [ended, setEnded] = useState(game.status === 'ended')
   const [members, setMembers] = useState(game.members.map((member) => member.id))
   const [gmIds, setGmIds] = useState(game.gm ? [game.gm.id] : [])
+  const [notifyChannelId, setNotifyChannelId] = useState<string | null>(
+    game.notify?.channelId ?? null,
+  )
   const [busy, setBusy] = useState(false)
   const [failures, setFailures] = useState<Failure[]>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -56,12 +60,14 @@ function EditForm({ game }: { game: GameDetail }) {
     if (name.trim() !== game.name) patch.name = name.trim()
     if (ended !== (game.status === 'ended')) patch.status = ended ? 'ended' : 'active'
     if (me.isAdmin && gmId && gmId !== game.gm?.id) patch.gmUserId = gmId
+    if (notifyChannelId !== (game.notify?.channelId ?? null))
+      patch.notifyChannelId = notifyChannelId
     try {
       if (Object.keys(patch).length > 0) {
         await apiFetch(`/api/games/${game.id}`, { method: 'PATCH', body: patch })
       }
     } catch (error) {
-      found.push({ field: '名前・状態・GM', message: messageOf(error) })
+      found.push({ field: '名前・状態・GM・通知先', message: messageOf(error) })
     }
     const before = game.members
       .map((member) => member.id)
@@ -153,6 +159,8 @@ function EditForm({ game }: { game: GameDetail }) {
       />
 
       {me.isAdmin && <UserPicker label="GM(管理者のみ)" single value={gmIds} onChange={setGmIds} />}
+
+      <ThreadPicker value={notifyChannelId} onChange={setNotifyChannelId} />
 
       {failures.length > 0 && (
         <div role="alert" className="space-y-1 rounded border border-danger p-3 text-danger">

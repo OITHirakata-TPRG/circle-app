@@ -5,6 +5,7 @@ import {
   type DiscordMember,
   type DiscordReason,
   type DiscordRole,
+  type DiscordThread,
 } from './types'
 
 const API = 'https://discord.com/api/v10'
@@ -21,7 +22,28 @@ function reasonOf(status: number): DiscordReason {
   return 'discord_5xx'
 }
 
-export function createRestClient(options: { token: string; guildId: string }): DiscordClient {
+type RawThread = {
+  id: string
+  name: string
+  parent_id?: string | null
+  applied_tags?: string[]
+  thread_metadata?: { archived?: boolean; locked?: boolean }
+}
+
+const toThread = (raw: RawThread): DiscordThread => ({
+  id: raw.id,
+  name: raw.name,
+  parentId: raw.parent_id ?? null,
+  tagIds: raw.applied_tags ?? [],
+  archived: raw.thread_metadata?.archived ?? false,
+  locked: raw.thread_metadata?.locked ?? false,
+})
+
+export function createRestClient(options: {
+  token: string
+  guildId: string
+  forumChannelId?: string
+}): DiscordClient {
   let requests = 0
 
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
@@ -108,10 +130,38 @@ export function createRestClient(options: { token: string; guildId: string }): D
       return json<DiscordRole[]>('GET', `/guilds/${options.guildId}/roles`)
     },
 
-    async postMessage(channelId, content) {
+    async listForumThreads() {
+      const forum = options.forumChannelId
+      if (!forum) return []
+      // アクティブなスレッドは、サーバー全体から取れるので、親で絞る。アーカイブ済みは、フォーラムから(1ページ分)
+      const [active, archived] = await Promise.all([
+        json<{ threads: RawThread[] }>('GET', `/guilds/${options.guildId}/threads/active`),
+        json<{ threads: RawThread[] }>(
+          'GET',
+          `/channels/${forum}/threads/archived/public?limit=100`,
+        ),
+      ])
+      return [
+        ...active.threads.filter((thread) => thread.parent_id === forum),
+        ...archived.threads,
+      ].map(toThread)
+    },
+
+    async getThread(threadId) {
+      const response = await request('GET', `/channels/${threadId}`)
+      if (response.status === 404) return null
+      if (!response.ok) {
+        const reason = reasonOf(response.status)
+        log('discord.error', { method: 'GET', reason })
+        throw new DiscordError(reason)
+      }
+      return toThread((await response.json()) as RawThread)
+    },
+
+    async postMessage(channelId, content, mentionUserIds = []) {
       const response = await request('POST', `/channels/${channelId}/messages`, {
         content,
-        allowed_mentions: { parse: [] },
+        allowed_mentions: { parse: [], users: mentionUserIds },
       })
       if (!response.ok) {
         const reason = reasonOf(response.status)

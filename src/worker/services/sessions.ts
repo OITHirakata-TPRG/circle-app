@@ -37,6 +37,7 @@ import {
 import { errors } from '../lib/errors'
 import { newId } from '../lib/ids'
 import { recordWebAudit } from './audit'
+import { sendNotice, sessionRecipients } from './notify'
 import type { Deps } from './deps'
 import { authorizeGameManage } from './permissions'
 import { assertRange } from './range'
@@ -47,9 +48,6 @@ import { toUserSummary } from './user-summary'
 
 /** 変更の入力。変更する項目だけを送る。 */
 export type SessionPatch = Partial<SessionInput>
-
-/** 通知は、段階④まで送らない。通知先未設定・通知しない設定のときも、`skipped`。 */
-const NOTICE_NOT_SENT: NoticeResult = 'skipped'
 
 /** 入力できる日付は、今日〜翌月末。開始日時は、現在より後(6.2) */
 function resolveStart(deps: Deps, date: string, startTime: string, checkFuture: boolean): number {
@@ -179,7 +177,15 @@ export async function createSession(
   })
   const row = await findSession(deps.db, gameId, id)
   const [session] = await toSessionDetails(deps, [row!], true)
-  return { session: session!, notice: NOTICE_NOT_SENT }
+  // 確定の通知(失敗しても、回の作成は成功)
+  const notice =
+    input.notice === false
+      ? 'skipped'
+      : await sendNotice(deps, game, await sessionRecipients(deps, game, row!), {
+          type: 'confirm',
+          startAt,
+        })
+  return { session: session!, notice }
 }
 
 export async function patchSession(
@@ -252,7 +258,16 @@ export async function patchSession(
   })
   const row = (await findSession(deps.db, gameId, sessionId)) as SessionRow
   const [session] = await toSessionDetails(deps, [row], true)
-  return { session: session!, notice: NOTICE_NOT_SENT }
+  // 開始日時が変わったときだけ、変更の通知(通知時刻や参加者だけの変更では、送らない)
+  const notice =
+    !startAtChanged || input.notice === false
+      ? 'skipped'
+      : await sendNotice(deps, game, await sessionRecipients(deps, game, row), {
+          type: 'change',
+          oldStartAt: current.startAt,
+          startAt,
+        })
+  return { session: session!, notice }
 }
 
 export async function cancelSession(
@@ -260,12 +275,16 @@ export async function cancelSession(
   user: DbUser,
   gameId: string,
   sessionId: string,
+  sendNoticeToThread = true,
 ): Promise<{ notice: NoticeResult }> {
   const game = await requireGame(deps, gameId)
   const { byAdmin } = await authorizeGameManage(deps, user, game)
   const current = await findSession(deps.db, gameId, sessionId)
   if (!current) throw errors.notFound()
 
+  // 限定の回の参加者は、削除(CASCADE)で消えるので、先に取得する
+  const recipients =
+    sendNoticeToThread && game.notifyChannelId ? await sessionRecipients(deps, game, current) : []
   await deleteSession(deps.db, sessionId)
   await recordWebAudit(deps, user, {
     action: 'session.delete',
@@ -274,7 +293,10 @@ export async function cancelSession(
     detail: { gameName: game.name, startAt: current.startAt },
     byAdmin,
   })
-  return { notice: NOTICE_NOT_SENT }
+  const notice = sendNoticeToThread
+    ? await sendNotice(deps, game, recipients, { type: 'cancel', startAt: current.startAt })
+    : 'skipped'
+  return { notice }
 }
 
 /** 全体のカレンダー(6.6): 進行中の卓の、確定済みの回。限定の回も含む。 */

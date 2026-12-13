@@ -8,5 +8,9 @@ export async function createDiscordClient(config: AppConfig): Promise<DiscordCli
     const { createMockClient } = await import('./mock')
     return createMockClient()
   }
-  return createRestClient({ token: config.botTokenMain, guildId: config.guildId })
+  return createRestClient({
+    token: config.botTokenMain,
+    guildId: config.guildId,
+    forumChannelId: config.forumChannelId,
+  })
 }

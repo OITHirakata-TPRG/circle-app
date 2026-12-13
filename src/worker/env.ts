@@ -25,6 +25,8 @@ const schema = z.object({
   DISCORD_APP_ID_MAIN: z.string().regex(/^\d+$/),
   ADMIN_ROLE_ID: z.string().regex(/^\d+$/),
   ADMIN_CHANNEL_ID: z.string().regex(/^\d+$/).optional(),
+  FORUM_CHANNEL_ID: z.string().regex(/^\d+$/).optional(),
+  FORUM_TAG_IDS: jsonString(z.array(z.string().regex(/^\d+$/))).optional(),
   RANK_ROLE_MAP: jsonString(z.record(z.string(), z.number().int().min(1))),
   TERM_ROLE_PREFIX: z.string().default(''),
   TERM_ROLE_SUFFIX: z.string().default('期'),
@@ -42,6 +44,10 @@ export type AppConfig = {
   botTokenMain: string
   adminRoleId: string
   adminChannelId: string | undefined
+  /** 通知先の候補にする、フォーラム(未設定なら、通知先は選べない) */
+  forumChannelId: string | undefined
+  /** 通知先の候補にするタグ(空なら、タグでは絞らない) */
+  forumTagIds: string[]
   rankRoleMap: Record<string, number>
   termPrefix: string
   termSuffix: string
@@ -91,6 +97,8 @@ export function loadEnv(env: Env): AppConfig {
     botTokenMain: value.DISCORD_BOT_TOKEN_MAIN,
     adminRoleId: value.ADMIN_ROLE_ID,
     adminChannelId: value.ADMIN_CHANNEL_ID,
+    forumChannelId: value.FORUM_CHANNEL_ID,
+    forumTagIds: value.FORUM_TAG_IDS ?? [],
     rankRoleMap: value.RANK_ROLE_MAP,
     termPrefix: value.TERM_ROLE_PREFIX,
     termSuffix: value.TERM_ROLE_SUFFIX,

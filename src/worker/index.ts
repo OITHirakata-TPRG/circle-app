@@ -1,4 +1,5 @@
 import app from './app'
+import { handleHourlyNotify } from './cron/notify'
 import { handleDailySync } from './cron/sync'
 import { log } from './lib/log'
 
@@ -18,7 +19,7 @@ export default {
         ctx.waitUntil(handleDailySync(env))
         break
       case CRON_HOURLY:
-        // 当日の通知は、段階④で実装する
+        ctx.waitUntil(handleHourlyNotify(env))
         break
       default:
         log('error.unhandled', { name: 'unknown_cron' })

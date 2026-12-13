@@ -4,6 +4,11 @@ import { ApiError } from './client'
 const MESSAGES: Record<string, string> = {
   validation_error: '入力内容を確認してください',
   out_of_range: '指定できるのは、今日から来月末までです',
+  invalid_notify_channel:
+    '通知先に指定できないスレッドです。対象のフォーラムの、対象のタグが付いたスレッドを選んでください',
+  gm_required: 'GMは、メンバーから外せません',
+  slot_taken: 'この日の同じ時間帯に、すでにこの卓の予定があります',
+  notice_disabled: '当日通知なしの予定です',
   unauthorized: 'ログインが必要です',
   forbidden: 'この操作を行う権限がありません',
   not_found: '見つかりませんでした',

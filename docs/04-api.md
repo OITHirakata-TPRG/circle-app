@@ -573,7 +573,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 |---|---|
 | ① ログインと同期 | 3章(`auth/*`、`me`)、5.9 `users/options`、7.2 `sync` |
 | ② 予定入力 | 4章、3.5 `home` |
-| ③ 卓と回 | 5章、6章(通知の送信を除く)、6.6 `calendar`、5.8 `availability`。③では、通知先の検証(`invalid_notify_channel`)は、ID(数字)の形式の確認だけで、通知の結果(`notice`)は、常に `skipped` |
+| ③ 卓と回 | 5章、6章(通知の送信を除く)、6.6 `calendar`、5.8 `availability`。③では、通知先の検証(`invalid_notify_channel`)は、ID(数字)の形式の確認だけで、通知の結果(`notice`)は、常に `skipped`(④で、Discordでの検証と、通知の送信を実装した) |
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
 | ⑤ Bot | 8章 `/interactions/*`、7.6 ロール付与パネル |
 | ⑥ 管理画面 | 7.1・7.3・7.4 |

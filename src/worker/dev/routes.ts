@@ -11,6 +11,7 @@ import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
 import { AuthFailure, loginErrorOf, loginWithDiscordId, SESSION_SECONDS } from '../services/auth'
 import { displayNameOf } from '../services/eligibility'
+import { runHourlyNotify } from '../services/notify'
 import { runDailySync } from '../services/sync'
 import { MOCK_MEMBERS } from './fixtures'
 
@@ -56,5 +57,6 @@ export const devRoutes = new Hono<AppEnv>()
     }
   })
 
-  // Cronの手動実行(毎日3:00の同期・削除)
+  // Cronの手動実行(毎時の通知 / 毎日3:00の同期・削除)
+  .post('/cron/notify', async (c) => c.json(await runHourlyNotify(c.get('deps'))))
   .post('/cron/sync', async (c) => c.json(await runDailySync(c.get('deps'))))

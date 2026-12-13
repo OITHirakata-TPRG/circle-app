@@ -153,3 +153,12 @@ export const LOGIN_ERROR_MESSAGES: Record<LoginError, string> = {
   auth: '認証に失敗しました',
   server: 'エラーが発生しました',
 }
+
+/** 通知先の候補(フォーラムのスレッド) */
+export type ForumThread = {
+  id: string
+  name: string
+  archived: boolean
+  /** すでに、このスレッドを通知先にしている卓(参考の表示。選択は妨げない) */
+  linkedGames: { id: string; name: string; status: GameStatus }[]
+}

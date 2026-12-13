@@ -1,4 +1,4 @@
-import { MOCK_MEMBERS, MOCK_ROLES } from '../dev/fixtures'
+import { MOCK_FORUM_ID, MOCK_MEMBERS, MOCK_ROLES, MOCK_THREADS } from '../dev/fixtures'
 import type { DiscordClient } from './types'
 
 /** 固定データを返す偽の実装(`DISCORD_MOCK=1`)。投稿は、ログに出すだけで、送らない。 */
@@ -10,8 +10,21 @@ export function createMockClient(): DiscordClient {
       return found ? structuredClone(found) : null
     },
     listRoles: async () => structuredClone(MOCK_ROLES),
-    postMessage: async (channelId, content) => {
-      console.log(JSON.stringify({ event: 'mock.discord.post', channelId, content }))
+    postMessage: async (channelId, content, mentionUserIds) => {
+      console.log(
+        JSON.stringify({
+          event: 'mock.discord.post',
+          channelId,
+          content,
+          mentions: mentionUserIds,
+        }),
+      )
+    },
+    listForumThreads: async () =>
+      structuredClone(MOCK_THREADS.filter((thread) => thread.parentId === MOCK_FORUM_ID)),
+    getThread: async (threadId) => {
+      const found = MOCK_THREADS.find((thread) => thread.id === threadId)
+      return found ? structuredClone(found) : null
     },
   }
 }

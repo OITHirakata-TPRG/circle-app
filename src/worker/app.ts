@@ -7,6 +7,7 @@ import type { AppEnv } from './middleware/context'
 import { authRoutes } from './routes/auth'
 import { calendarRoutes } from './routes/calendar'
 import { circleRoutes } from './routes/circle'
+import { discordRoutes } from './routes/discord'
 import { gameRoutes } from './routes/games'
 import { homeRoutes } from './routes/home'
 import { meRoutes } from './routes/me'
@@ -21,6 +22,7 @@ const routes = new Hono<AppEnv>()
   .route('/api/home', homeRoutes)
   .route('/api/games', gameRoutes)
   .route('/api/calendar', calendarRoutes)
+  .route('/api/discord', discordRoutes)
   .route('/api/users', userRoutes)
   .route('/api/circle', circleRoutes)
 

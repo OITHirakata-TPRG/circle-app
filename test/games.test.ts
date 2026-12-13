@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { startAtFrom } from '../src/shared/time'
 import app from '../src/worker/app'
-import { MOCK_MEMBERS } from '../src/worker/dev/fixtures'
+import { MOCK_MEMBERS, MOCK_THREADS } from '../src/worker/dev/fixtures'
 import { loginWithDiscordId } from '../src/worker/services/auth'
 import { createDeps } from '../src/worker/services/deps'
 import { resetDb, testEnv } from './helpers'
@@ -212,14 +212,14 @@ describe('卓の編集・メンバー・削除', () => {
     expect(row!.ended_at).toBe(at('2026-12-12', '10:00'))
     await call(who.gm, 'PATCH', `/api/games/${id}`, {
       status: 'active',
-      notifyChannelId: '123456789',
+      notifyChannelId: MOCK_THREADS[0]!.id,
     })
     row = await env.DB.prepare('SELECT name, status, ended_at FROM games WHERE id = ?1')
       .bind(id)
       .first()
     expect(row).toMatchObject({ status: 'active', ended_at: null })
     expect((await json(await call(who.gm, 'GET', `/api/games/${id}`))).notify).toEqual({
-      channelId: '123456789',
+      channelId: MOCK_THREADS[0]!.id,
     })
     await call(who.gm, 'PATCH', `/api/games/${id}`, { notifyChannelId: null })
     expect((await json(await call(who.gm, 'GET', `/api/games/${id}`))).notify).toBeNull()

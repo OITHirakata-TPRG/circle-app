@@ -7,6 +7,7 @@ import { requireAdmin, requireUser } from '../middleware/auth'
 import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
 import { limitByUser, limitDiscord } from '../middleware/rate-limit'
+import { resendNotify } from '../services/notify'
 import { manualSync } from '../services/sync'
 
 const syncInput = z.object({ dryRun: z.boolean().optional() }).strict()
@@ -27,3 +28,14 @@ export const circleRoutes = new Hono<AppEnv>()
       created: result.created,
     })
   })
+
+  // 7.5: 当日通知の手動の再送(通知日時や試行回数の上限は、無視する)
+  .post(
+    '/sessions/:sid/notify',
+    limitDiscord,
+    validated('param', z.object({ sid: z.string().min(1).max(64) })),
+    async (c) => {
+      await resendNotify(c.get('deps'), c.get('user'), c.req.valid('param').sid)
+      return c.json({ ok: true })
+    },
+  )

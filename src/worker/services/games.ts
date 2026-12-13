@@ -20,6 +20,7 @@ import { findUserById, listActiveUsersByIds } from '../db/users'
 import { errors } from '../lib/errors'
 import { newId } from '../lib/ids'
 import { recordWebAudit } from './audit'
+import { assertNotifyChannel } from './forum'
 import type { Deps } from './deps'
 import { authorizeAdmin, authorizeGameManage, canManageGame } from './permissions'
 import { toSessionDetails } from './session-detail'
@@ -93,6 +94,7 @@ export async function createGame(
 ): Promise<{ id: string }> {
   const memberIds = [...new Set([user.id, ...(input.memberIds ?? [])])]
   await requireActiveUsers(deps, memberIds)
+  if (input.notifyChannelId) await assertNotifyChannel(deps, input.notifyChannelId)
   const id = newId()
   await insertGame(
     deps.db,
@@ -200,6 +202,11 @@ export async function patchGame(
     // GMの変更は、管理者だけ(GM自身でも、変更はできない)
     await authorizeAdmin(deps, user)
     await requireActiveUsers(deps, [input.gmUserId])
+  }
+
+  // 通知先は、変えるときだけ、Discordで確認する(同じ値のままなら、確認しない)
+  if (input.notifyChannelId && input.notifyChannelId !== game.notifyChannelId) {
+    await assertNotifyChannel(deps, input.notifyChannelId)
   }
 
   const patch: GamePatch = {}

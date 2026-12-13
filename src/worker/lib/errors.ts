@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'invalid_notify_channel'
   | 'gm_required'
   | 'slot_taken'
+  | 'notice_disabled'
   | 'unauthorized'
   | 'forbidden'
   | 'not_found'
@@ -37,6 +38,8 @@ export const errors = {
   gmRequired: () => new AppError(400, 'gm_required', 'メンバーに、GMを含めてください'),
   invalidNotifyChannel: () =>
     new AppError(400, 'invalid_notify_channel', '通知先に指定できないスレッドです'),
+  noticeDisabled: () =>
+    new AppError(409, 'notice_disabled', 'この回は、当日の通知を行わない設定です'),
   slotTaken: () => new AppError(409, 'slot_taken', '同じ卓の、同じ日・昼夜に、すでに回があります'),
   validation: (message: string) => new AppError(400, 'validation_error', message),
   rateLimited: (retryAfterSeconds: number) =>
