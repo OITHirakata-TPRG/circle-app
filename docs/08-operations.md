@@ -53,6 +53,7 @@
 | `DISCORD_GUILD_ID` | テキスト | 対象のサーバー | Discordで、開発者モードを有効にして、サーバーを右クリック → IDをコピー |
 | `DISCORD_APP_ID_MAIN` / `DISCORD_PUBLIC_KEY_MAIN` | テキスト | 予定管理Botの、アプリケーションIDと公開鍵。**OAuth2のクライアントIDも、このアプリケーションIDと同じ値** | Developer Portal → General Information |
 | `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Botの、同上 | 同上 |
+| `DISCORD_APP_ID_DICE` / `DISCORD_PUBLIC_KEY_DICE` | テキスト | ダイスBotの、アプリケーションIDと公開鍵 | 同上(ダイスBotのアプリ) |
 | `FORUM_CHANNEL_ID` | テキスト | 卓のフォーラム | Discordで、フォーラムを右クリック → IDをコピー |
 | `FORUM_TAG_IDS` | JSON(配列) | 通知先の候補にするタグのID | **Discordの画面からは、コピーできない**(後述) |
 | `ADMIN_ROLE_ID` | テキスト | 管理者ロール | サーバー設定 → ロール → 右クリック → IDをコピー |

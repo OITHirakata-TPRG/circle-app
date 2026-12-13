@@ -8,7 +8,7 @@ import type { InteractionContext } from './context'
 import { MSG } from './messages'
 import { runAutocomplete } from './main/handlers/autocomplete'
 import { runRoleButton } from './roles/button'
-import { MAIN_REGISTRY } from './registry'
+import { DICE_REGISTRY, MAIN_REGISTRY } from './registry'
 import { clip, deferred, ephemeral, pong } from './responses'
 import { BotMessage, InteractionType, type Interaction, type InteractionResponse } from './types'
 
@@ -45,6 +45,10 @@ export async function handleInteraction(input: {
     if (bot === 'main') return await handleMain(ctx, defer)
     if (bot === 'roles' && interaction.type === InteractionType.Component) {
       return await runRoleButton(ctx)
+    }
+    if (bot === 'dice' && interaction.type === InteractionType.Command) {
+      const entry = DICE_REGISTRY[interaction.data?.name ?? '']
+      if (entry?.kind === 'direct') return await entry.run(ctx)
     }
     return ephemeral(MSG.error)
   } catch (error) {

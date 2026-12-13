@@ -3,6 +3,7 @@
 // 読む値: DISCORD_GUILD_ID、Botごとの DISCORD_APP_ID_* と DISCORD_BOT_TOKEN_*(`scripts/vars.ts`)。トークンは表示しない。
 // ロール付与Botは、コマンドがないので、登録しない。
 
+import { DICE_COMMANDS } from '../src/worker/interactions/dice/commands.ts'
 import { MAIN_COMMANDS } from '../src/worker/interactions/main/commands.ts'
 import { loadVars } from './vars.ts'
 
@@ -16,6 +17,12 @@ const BOTS: Bot[] = [
     appIdKey: 'DISCORD_APP_ID_MAIN',
     tokenKey: 'DISCORD_BOT_TOKEN_MAIN',
     commands: MAIN_COMMANDS,
+  },
+  {
+    label: 'ダイスBot',
+    appIdKey: 'DISCORD_APP_ID_DICE',
+    tokenKey: 'DISCORD_BOT_TOKEN_DICE',
+    commands: DICE_COMMANDS,
   },
 ]
 

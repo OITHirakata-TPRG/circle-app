@@ -107,6 +107,8 @@ yotei/
 | `DISCORD_GUILD_ID` | テキスト | 対象のサーバー |
 | `DISCORD_APP_ID_MAIN` / `DISCORD_PUBLIC_KEY_MAIN` | テキスト | 予定管理Botのアプリケーション。公開鍵は署名の検証用で、秘密ではない |
 | `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Bot |
+| `DISCORD_APP_ID_DICE` / `DISCORD_PUBLIC_KEY_DICE` | テキスト | ダイスBot(同じWorkerに組み込む。アプリケーションIDは、コマンドの登録のスクリプトだけが使う) |
+| `DISCORD_BOT_TOKEN_DICE` | `.dev.vars` / `.prod.vars` のみ | ダイスBotのコマンドの登録(`pnpm commands:register`)だけに使う。**Workerには設定しない**(ダイスBotは、コマンドへの応答だけで、RESTを呼ばない) |
 | `FORUM_CHANNEL_ID` | テキスト | 卓のフォーラム |
 | `FORUM_TAG_IDS` | JSON(文字列の配列) | 通知先の候補にするタグ。**空、または未設定なら、タグでは絞らない**(フォーラム配下のスレッドが、すべて候補になる) |
 | `ADMIN_ROLE_ID` | テキスト | 管理者ロール |
@@ -655,7 +657,7 @@ Cloudflareのダッシュボードで、リクエスト数と、CPU時間の超�
 - `/clear` は作らない。ダイスの設定は、同期のCronで、メンバーにいない人の分を削除する。
 
 ### 17.3 配置
-**他のBotと同じWorker**に組み込む。組み込んだあとで、起動時間とCPU時間を、もう一度測る。不具合(超過のエラーなど)が出たら、別Workerに切り離す(仕様を変更する)。ダイスのコードは、`interactions/dice/` にまとめておき、あとから切り出せるようにする。別Workerにする場合も、同じD1を参照し、**マイグレーションはメインのプロジェクトからだけ**実行する。
+**他のBotと同じWorker**に組み込む。組み込んだあとで、起動時間とCPU時間を、もう一度測る(組み込みの実装後のアップロードは、2582 KiB(gzip 451 KiB)。起動時間とCPU時間は、デプロイして測る)。不具合(超過のエラーなど)が出たら、別Workerに切り離す(仕様を変更する)。ダイスのコードは、`interactions/dice/` にまとめておき、あとから切り出せるようにする。別Workerにする場合も、同じD1を参照し、**マイグレーションはメインのプロジェクトからだけ**実行する。
 
 ---
 
