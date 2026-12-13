@@ -52,7 +52,7 @@
     "dev": {
       "name": "circle-app-dev",
       "d1_databases": [
-        { "binding": "DB", "database_name": "circle-app-dev", "database_id": "local-dev-id" },
+        { "binding": "DB", "database_name": "circle-app-db-dev", "database_id": "local-dev-id" },
       ],
       "ratelimits": [
         {
