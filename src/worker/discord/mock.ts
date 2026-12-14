@@ -20,6 +20,9 @@ export function createMockClient(): DiscordClient {
         }),
       )
     },
+    editOriginalResponse: async (_applicationId, _token, content) => {
+      console.log(JSON.stringify({ event: 'mock.discord.edit', content }))
+    },
     listForumThreads: async () =>
       structuredClone(MOCK_THREADS.filter((thread) => thread.parentId === MOCK_FORUM_ID)),
     getThread: async (threadId) => {

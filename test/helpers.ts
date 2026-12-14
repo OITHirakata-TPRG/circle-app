@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { createMockClient } from '../src/worker/discord/mock'
-import { DiscordError, type DiscordClient } from '../src/worker/discord/types'
+import { DiscordError, type DiscordClient, type RolesClient } from '../src/worker/discord/types'
 import {
   MOCK_ADMIN_ROLE_ID,
   MOCK_ENV,
@@ -19,8 +19,10 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
   return {
     guildId: MOCK_GUILD_ID,
     appIdMain: '1',
+    publicKeys: {},
     clientSecret: 'secret',
     botTokenMain: 'token',
+    botTokenRoles: 'roles-token',
     adminRoleId: MOCK_ADMIN_ROLE_ID,
     adminChannelId: ADMIN_CHANNEL_ID,
     forumChannelId: MOCK_FORUM_ID,
@@ -40,14 +42,34 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
 /** モックのクライアントに、投稿の記録と、差し替えを足したもの */
 export function testDiscord(overrides: Partial<DiscordClient> = {}) {
   const posts: { channelId: string; content: string; mentionUserIds?: string[] }[] = []
+  const edits: string[] = []
   const client: DiscordClient = {
     ...createMockClient(),
+    editOriginalResponse: async (_applicationId, _token, content) => {
+      edits.push(content)
+    },
     postMessage: async (channelId, content, mentionUserIds) => {
       posts.push({ channelId, content, mentionUserIds })
     },
     ...overrides,
   }
-  return { client, posts }
+  return { client, posts, edits }
+}
+
+/** ロールの付与・解除を記録するクライアント */
+export function testRoles(fail?: DiscordError) {
+  const calls: { op: 'add' | 'remove'; userId: string; roleId: string; reason: string }[] = []
+  const client: RolesClient = {
+    addRole: async (userId, roleId, reason) => {
+      if (fail) throw fail
+      calls.push({ op: 'add', userId, roleId, reason })
+    },
+    removeRole: async (userId, roleId, reason) => {
+      if (fail) throw fail
+      calls.push({ op: 'remove', userId, roleId, reason })
+    },
+  }
+  return { client, calls }
 }
 
 export function failingDiscord(reason: 'discord_429' | 'discord_5xx' = 'discord_5xx') {
@@ -58,7 +80,14 @@ export function failingDiscord(reason: 'discord_429' | 'discord_5xx' = 'discord_
 }
 
 export function makeDeps(discord: DiscordClient, patch: Partial<Deps> = {}): Deps {
-  return { db: env.DB, discord, config: testConfig(), now: NOW, ...patch }
+  return {
+    db: env.DB,
+    discord,
+    roles: testRoles().client,
+    config: testConfig(),
+    now: NOW,
+    ...patch,
+  }
 }
 
 export async function resetDb(): Promise<void> {

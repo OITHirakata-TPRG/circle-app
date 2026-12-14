@@ -28,6 +28,8 @@ export async function confirmAdminRole(
   deps: Deps,
   user: Pick<DbUser, 'discordId'>,
 ): Promise<boolean> {
+  // Discordからの操作は、署名つきのリクエストのロールで判定済み(再確認のAPIは呼ばない)
+  if (deps.source === 'discord') return true
   try {
     const member = await deps.discord.getMember(user.discordId)
     return member?.roles.includes(deps.config.adminRoleId) === true

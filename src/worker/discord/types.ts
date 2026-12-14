@@ -45,6 +45,12 @@ export class DiscordError extends Error {
   }
 }
 
+/** ロール付与Botのトークンで行う操作(パネルのボタンで、メンバーのロールを付与・解除する)。 */
+export interface RolesClient {
+  addRole(userId: string, roleId: string, reason: string): Promise<void>
+  removeRole(userId: string, roleId: string, reason: string): Promise<void>
+}
+
 /** サーバー情報の読み取りは、すべて予定管理Bot(メイン)のトークンで行う。 */
 export interface DiscordClient {
   /** サーバーの全メンバー(ページ送りして、すべて取得する) */
@@ -59,6 +65,15 @@ export interface DiscordClient {
   postMessage(channelId: string, content: string, mentionUserIds?: string[]): Promise<void>
   /** 対象のフォーラム配下のスレッド(アクティブと、アーカイブ済みの公開スレッド)。タグ・ロックの絞り込みは、呼び出し側で行う */
   listForumThreads(): Promise<DiscordThread[]>
+  /**
+   * 「処理中」で返したInteractionの返信を、結果で置き換える(`PATCH /webhooks/{app}/{token}/messages/@original`)。
+   * Interactionのトークンで認証するので、Botのトークンは使わない。
+   */
+  editOriginalResponse(
+    applicationId: string,
+    interactionToken: string,
+    content: string,
+  ): Promise<void>
   /** 1つのスレッド。存在しなければ null */
   getThread(threadId: string): Promise<DiscordThread | null>
 }

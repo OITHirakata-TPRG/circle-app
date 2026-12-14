@@ -77,7 +77,7 @@ pnpm add -D tailwindcss @tailwindcss/vite vitest @cloudflare/vitest-plugin prett
 **7. 設定を、仕様書の値にそろえる**
 - `wrangler.jsonc`: `06-internals.md` の3章(`assets.run_worker_first` を配列で、`keep_vars: true`、`preview_urls: false`、Cron 2本、D1、Rate Limiting、`env.dev`)。**ID・値は書かない**(変数名だけ)。`nodejs_compat`、`observability`、`upload_source_maps` は、残す。
 - `tsconfig`: 分割の形は、そのまま使う。`src/shared/` を、画面と Worker の両方から参照できるようにする。
-- `.gitignore`: `.dev.vars`、`.wrangler/`、`dist/`、`node_modules/`、バックアップのSQL。
+- `.gitignore`: `.dev.vars`、`.prod.vars`、`.wrangler/`、`dist/`、`node_modules/`、バックアップのSQL。
 - `.dev.vars.example`: 変数名だけ(`06-internals.md` の3.2)。
 - **`package.json` のスクリプトを、3.2の表にそろえる**。テンプレートからの変更点:
 
@@ -125,7 +125,7 @@ pnpm dev                            # http://localhost:5173
 | `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
 | `db:backup` | `wrangler d1 export` で、バックアップのSQLを保存(`scripts/backup.ts`) |
 | `discord:ids` | `FORUM_CHANNEL_ID` のフォーラムのタグのIDの一覧を表示する(`FORUM_TAG_IDS` に入れる値を調べる。`.dev.vars` のBotトークンとフォーラムIDを読む。読み取りだけ) |
-| `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`) |
+| `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`)。`dev` は `.dev.vars`、`prod` は `.prod.vars`(本番の値。`.gitignore` に入っている。Gitに入れない)から、アプリケーションID・トークン・サーバーIDを読む。環境変数があれば、そちらを優先する |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |
 
 - `deploy:dev` は `vite build --mode dev` で、リポジトリの `.env.dev`(中身は `CLOUDFLARE_ENV=dev` だけ。秘密ではない)を読み、Cloudflareの環境 `dev` を選ぶ(`CLOUDFLARE_ENV=dev` を直接書くと、OS固有になるため)。

@@ -53,6 +53,7 @@
 | `DISCORD_GUILD_ID` | テキスト | 対象のサーバー | Discordで、開発者モードを有効にして、サーバーを右クリック → IDをコピー |
 | `DISCORD_APP_ID_MAIN` / `DISCORD_PUBLIC_KEY_MAIN` | テキスト | 予定管理Botの、アプリケーションIDと公開鍵。**OAuth2のクライアントIDも、このアプリケーションIDと同じ値** | Developer Portal → General Information |
 | `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Botの、同上 | 同上 |
+| `DISCORD_APP_ID_DICE` / `DISCORD_PUBLIC_KEY_DICE` | テキスト | ダイスBotの、アプリケーションIDと公開鍵 | 同上(ダイスBotのアプリ) |
 | `FORUM_CHANNEL_ID` | テキスト | 卓のフォーラム | Discordで、フォーラムを右クリック → IDをコピー |
 | `FORUM_TAG_IDS` | JSON(配列) | 通知先の候補にするタグのID | **Discordの画面からは、コピーできない**(後述) |
 | `ADMIN_ROLE_ID` | テキスト | 管理者ロール | サーバー設定 → ロール → 右クリック → IDをコピー |
@@ -63,7 +64,7 @@
 | `ALLOWED_COUNTRIES` | JSON(任意) | 国別の制限(例: `["JP"]`)。未設定なら、行わない | |
 | `NODE_EOL_ENFORCE` | テキスト(任意) | `off` にすると、Node.jsの期限後の停止を行わない(**非常用**。8.5)。未設定なら、期限の翌日から停止する | |
 
-**タグやロールのIDを調べる方法**: DiscordのIDは、「開発者モード」(Discord → 設定 → 詳細設定)を有効にすると、右クリックで、コピーできる。**フォーラムのタグのIDだけは、画面からコピーできない**ので、補助のスクリプト(`scripts/discord-ids.ts`。Botのトークンで、フォーラムのタグ、ロール、チャンネルの一覧を表示する)を用意する。
+**タグやロールのIDを調べる方法**: DiscordのIDは、「開発者モード」(Discord → 設定 → 詳細設定)を有効にすると、右クリックで、コピーできる。**フォーラムのタグのIDだけは、画面からコピーできない**ので、補助のスクリプト(`pnpm discord:ids`。`scripts/discord-ids.ts`。Botのトークンで、`FORUM_CHANNEL_ID` のフォーラムのタグの一覧を表示する)を用意する。
 
 ---
 
@@ -269,11 +270,12 @@ updates:
 ## 9. Discordサーバーの移行
 サイトを、別のDiscordサーバーで使うときの手順。**データベースの中身は、引き継がない**(メンバーが、大きく変わる可能性が高いため)。**新しいデータベースで、新しく始める。**
 
-1. **新しいサーバーの準備**: 階級ロール(4つ)、期のロール、管理者ロール、フォーラムとタグ、管理用チャンネルを作る。Botを招待し、権限とロール階層を設定する(**`05-bots.md` の7章**)。予定管理Botの**Server Members Intent**を有効にする。コマンドの権限(連携)を、階級ロールだけにする。
-2. **新しいD1を作る**: `wrangler d1 create` で、新しいデータベースを作り、`wrangler.jsonc` の `database_id` を差し替えて、マイグレーションを適用する(`pnpm db:migrate:prod`)。**古いD1は、念のため、バックアップを取ってから、使わなくする**(必要なら、削除する)。
-3. **変数の更新**: `DISCORD_GUILD_ID`、`FORUM_CHANNEL_ID`、`FORUM_TAG_IDS`、`ADMIN_ROLE_ID`、`RANK_ROLE_MAP`、`TERM_ROLE_*`、`ADMIN_CHANNEL_ID`(2章)。
-4. **デプロイとコマンドの登録**: デプロイして、`TARGET=prod pnpm commands:register` を実行する。
-5. **動作の確認**: ログイン、手動同期(ドライラン)、卓の作成と通知先の設定、Botのコマンド、ロール付与パネル。
+1. **新しいサーバーの準備**: 階級ロール(4つ)、期のロール、管理者ロール、フォーラムとタグ、管理用チャンネルを作る。Botを招待し、権限とロール階層を設定する(**`05-bots.md` の7章**)。
+2. **Botの設定**: 予定管理Botの**Server Members Intent**を有効にする。BotのWebとの通信を行えるようにする(**`05-bots.md` の9章**)。コマンドの権限(連携)を、階級ロールだけにする。
+3. **新しいD1を作る**: `wrangler d1 create` で、新しいデータベースを作り、`wrangler.jsonc` の `database_id` を差し替えて、マイグレーションを適用する(`pnpm db:migrate:prod`)。**古いD1は、念のため、バックアップを取ってから、使わなくする**(必要なら、削除する)。
+4. **変数の更新**: `DISCORD_GUILD_ID`、`FORUM_CHANNEL_ID`、`FORUM_TAG_IDS`、`ADMIN_ROLE_ID`、`RANK_ROLE_MAP`、`TERM_ROLE_*`、`ADMIN_CHANNEL_ID`(2章)。
+5. **デプロイとコマンドの登録**: デプロイして、`TARGET=prod pnpm commands:register` を実行する。
+6. **動作の確認**: ログイン、手動同期(ドライラン)、卓の作成と通知先の設定、Botのコマンド、ロール付与パネル。
 
 **引き継がれないもの**: ユーザー、個人の予定、卓、回、ダイスの設定、ロール付与パネル、操作ログ。新しいサーバーのメンバーは、ログインや同期で、**自動で登録される**。予定や卓は、新しく作り直す。
 

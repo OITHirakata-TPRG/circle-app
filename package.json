@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
+    "bcdice": "4.10.0",
     "discord-interactions": "^4.4.0",
     "hono": "4.11.1",
     "react": "19.2.1",

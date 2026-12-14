@@ -158,6 +158,32 @@ export function createRestClient(options: {
       return toThread((await response.json()) as RawThread)
     },
 
+    async editOriginalResponse(applicationId, interactionToken, content) {
+      // Interactionのトークンで認証する(Botのトークンは、送らない)
+      if (requests >= REQUEST_BUDGET) throw new DiscordError('discord_budget')
+      requests += 1
+      let response: Response
+      try {
+        response = await fetch(
+          `${API}/webhooks/${applicationId}/${interactionToken}/messages/@original`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'User-Agent': USER_AGENT },
+            body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          },
+        )
+      } catch (error) {
+        const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
+        throw new DiscordError(timedOut ? 'discord_timeout' : 'discord_5xx')
+      }
+      if (!response.ok) {
+        const reason = reasonOf(response.status)
+        log('discord.error', { method: 'PATCH', reason })
+        throw new DiscordError(reason)
+      }
+    },
+
     async postMessage(channelId, content, mentionUserIds = []) {
       const response = await request('POST', `/channels/${channelId}/messages`, {
         content,
