@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { AdminMember } from '../../../shared/types'
+import { useRanks } from '../../api/ranks'
 import { useApi } from '../../api/useApi'
 import { useMe } from '../../auth/context'
 import { Avatar } from '../../components/Avatar'
@@ -22,6 +23,7 @@ function queryOf(filter: Filter): string {
 /** メンバーの一覧(`/circle/members`)。名前、階級、期で絞り込む。 */
 export function MembersPage() {
   const me = useMe()
+  const { ranks, nameOf } = useRanks()
   const [draft, setDraft] = useState<Filter>({ q: '', rank: '', term: '' })
   const [applied, setApplied] = useState<Filter>(draft)
   const { state, reload } = useApi<{ items: AdminMember[] }>(
@@ -49,15 +51,18 @@ export function MembersPage() {
         </label>
         <label className="block">
           階級
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={99}
+          <select
             value={draft.rank}
             onChange={(event) => setDraft({ ...draft, rank: event.target.value })}
             className={field}
-          />
+          >
+            <option value="">すべて</option>
+            {ranks.map((rank) => (
+              <option key={rank.level} value={rank.level}>
+                {rank.name}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="block">
           {me.config.termPrefix}期{me.config.termSuffix === '期' ? '' : me.config.termSuffix}
@@ -94,7 +99,7 @@ export function MembersPage() {
                     {member.user.displayName}
                   </span>
                   <span className="text-sm text-muted">
-                    {member.user.rankLevel !== null && `階級${member.user.rankLevel}`}
+                    {member.user.rankLevel !== null && nameOf(member.user.rankLevel)}
                     {member.user.term !== null && ` ${member.user.term}期`}
                   </span>
                   {member.isAdmin && (

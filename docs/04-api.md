@@ -500,6 +500,14 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 - **成功**: `notified_at` を設定し、`notify_error` を空にする。**200** `{ "ok": true }`。
 - **エラー**: 当日通知なし(`notify_at` が NULL)の回は `notice_disabled`(409)。通知先が未設定、または開始を過ぎた回は `validation_error`。Discordの失敗は `discord_error`(502、`notify_error` に理由を記録)。
 
+### 7.5.1 `DELETE /api/circle/sessions/:sid/notify` ログ○
+- **失敗した通知を、管理トップの一覧から削除する**(送らないと決めたとき)。その回は、**当日通知なし**(`notify_at` を NULL、`notify_error` を空、`notify_attempts` を0)になる。通知は送らない。**204**。
+- **エラー**: 回がなければ `not_found`、すでに送信済み・当日通知なしなら `notice_disabled`(409)。操作ログは `session.notify.dismiss`。
+- 回を編集すると、通知日時は再計算される(通知を、また有効にできる)。
+
+### 7.4.1 `GET /api/circle/ranks`
+- 階級の番号と、**ロールの名前**: `{ "items": [{ "level": 1, "name": "…" }] }`(`RANK_ROLE_MAP` とDiscordのロール名から作る。同じ番号に複数のロールがあれば、`/` でつなぐ)。画面は、**階級を、番号ではなく、この名前で表示する**(メンバーの一覧・詳細、絞り込み)。Discordを呼ぶAPI(1.9)。
+
 ### 7.6 ロール付与パネル
 | API | 内容 | ログ |
 |---|---|---|
@@ -556,6 +564,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `session.update` | `session` | web | 参加者の変更も含む |
 | `session.delete` | `session` | web / discord | `detail` に卓名と日時 |
 | `session.notify.resend` | `session` | web | 管理者のみ |
+| `session.notify.dismiss` | `session` | web | 失敗した通知の削除。管理者のみ |
 | `schedule.admin_update` | `user` | web | 管理者による、他人の予定の変更 |
 | `user.force_logout` | `user` | web | |
 | `members.sync` | `system` | cron / web | 件数。資格喪失が5人以上なら、その名前 |

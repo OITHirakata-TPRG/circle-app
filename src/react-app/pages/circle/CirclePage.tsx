@@ -212,6 +212,19 @@ function NotifyFailures({ status, onChanged }: { status: AdminStatus; onChanged:
     }
   }
 
+  async function dismiss(sessionId: string) {
+    setBusyId(sessionId)
+    try {
+      await apiFetch(`/api/circle/sessions/${sessionId}/notify`, { method: 'DELETE' })
+      toast({ message: '失敗した通知を、一覧から削除しました(その回は、当日通知なしになります)' })
+      onChanged()
+    } catch (error) {
+      toast({ message: messageOf(error) })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
     <section className={card} aria-labelledby="failures-heading">
       <h2 id="failures-heading" className="text-lg font-bold">
@@ -239,6 +252,14 @@ function NotifyFailures({ status, onChanged }: { status: AdminStatus; onChanged:
                 className="min-h-11 rounded border border-border px-4 disabled:opacity-50"
               >
                 再送
+              </button>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => void dismiss(row.sessionId)}
+                className="min-h-11 rounded border border-danger px-4 text-danger disabled:opacity-50"
+              >
+                削除
               </button>
             </li>
           ))}

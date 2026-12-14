@@ -295,3 +295,55 @@ describe('メンバー', () => {
     expect((await call(cookie, '/api/me')).status).toBe(200)
   })
 })
+
+describe('失敗した通知の削除と、階級の名前', () => {
+  it('削除すると、一覧から消え(当日通知なし)、操作ログに残る。二重の削除は409、存在しない回は404', async () => {
+    const cookie = await cookieFor(ADMIN)
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO games (id, name, gm_user_id, status, notify_channel_id, created_at) VALUES ('g', '卓A', NULL, 'active', '1', 0)`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO game_sessions (id, game_id, date, day_or_night, start_at, notify_at, notify_attempts, notify_error, created_at)
+         VALUES ('s1', 'g', '3000-01-01', 'night', 32503723200, 3600, 3, 'discord_403', 0)`,
+      ),
+    ])
+    const failures = async () =>
+      (
+        (await (await call(cookie, '/api/circle/status')).json()) as {
+          notifyFailures: { sessionId: string }[]
+        }
+      ).notifyFailures.map((row) => row.sessionId)
+    expect(await failures()).toEqual(['s1'])
+
+    expect(
+      (await call(cookie, '/api/circle/sessions/s1/notify', { method: 'DELETE' })).status,
+    ).toBe(204)
+    expect(await failures()).toEqual([])
+    expect(
+      (await call(cookie, '/api/circle/sessions/s1/notify', { method: 'DELETE' })).status,
+    ).toBe(409)
+    expect(
+      (await call(cookie, '/api/circle/sessions/none/notify', { method: 'DELETE' })).status,
+    ).toBe(404)
+    const logs = (await (
+      await call(cookie, '/api/circle/logs?action=session.notify.dismiss')
+    ).json()) as {
+      items: unknown[]
+    }
+    expect(logs.items).toHaveLength(1)
+  })
+
+  it('階級は、番号とロールの名前で返す', async () => {
+    const cookie = await cookieFor(ADMIN)
+    const body = (await (await call(cookie, '/api/circle/ranks')).json()) as {
+      items: { level: number; name: string }[]
+    }
+    expect(body.items).toEqual([
+      { level: 1, name: '階級1' },
+      { level: 2, name: '階級2' },
+      { level: 3, name: '階級3' },
+      { level: 4, name: '階級4' },
+    ])
+  })
+})

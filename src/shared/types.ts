@@ -227,6 +227,9 @@ export type AuditLogItem = {
 
 export type AuditLogResponse = { items: AuditLogItem[]; nextCursor: string | null }
 
+/** 階級の番号と、ロールの名前 */
+export type RankInfo = { level: number; name: string }
+
 export type AdminMember = {
   user: UserSummary
   discordId: string

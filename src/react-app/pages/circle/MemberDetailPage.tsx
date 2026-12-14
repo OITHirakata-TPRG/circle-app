@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { AdminMemberDetail } from '../../../shared/types'
 import { apiFetch } from '../../api/client'
 import { messageOf } from '../../api/messages'
+import { useRanks } from '../../api/ranks'
 import { useApi } from '../../api/useApi'
 import { Avatar } from '../../components/Avatar'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -17,6 +18,7 @@ export function MemberDetailPage() {
   const { userId = '' } = useParams()
   const { state, reload } = useApi<AdminMemberDetail>(`/api/circle/members/${userId}`)
   const toast = useToast()
+  const { nameOf } = useRanks()
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -55,7 +57,7 @@ export function MemberDetailPage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold">{member.user.displayName}</h1>
           <p className="text-sm text-muted">
-            {member.user.rankLevel !== null && `階級${member.user.rankLevel}`}
+            {member.user.rankLevel !== null && nameOf(member.user.rankLevel)}
             {member.user.term !== null && ` / ${member.user.term}期`}
             {member.isAdmin && ' / 管理者'}
           </p>

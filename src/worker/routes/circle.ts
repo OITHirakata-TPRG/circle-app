@@ -15,10 +15,11 @@ import {
   getAuditLogs,
   getMemberSchedule,
   listAdminMembers,
+  listRanks,
   patchMemberSchedule,
 } from '../services/admin'
 import { getNodeEolStatus } from '../services/node-eol'
-import { resendNotify } from '../services/notify'
+import { dismissNotifyFailure, resendNotify } from '../services/notify'
 import {
   createPanel,
   editPanel,
@@ -138,6 +139,19 @@ export const circleRoutes = new Hono<AppEnv>()
       created: result.created,
     })
   })
+
+  // 階級の番号と、ロールの名前
+  .get('/ranks', limitDiscord, async (c) => c.json(await listRanks(c.get('deps'))))
+
+  // 7.5: 失敗した通知の削除(一覧から外す。通知は送らない)
+  .delete(
+    '/sessions/:sid/notify',
+    validated('param', z.object({ sid: z.string().min(1).max(64) })),
+    async (c) => {
+      await dismissNotifyFailure(c.get('deps'), c.get('user'), c.req.valid('param').sid)
+      return c.body(null, 204)
+    },
+  )
 
   // 7.5: 当日通知の手動の再送(通知日時や試行回数の上限は、無視する)
   .post(

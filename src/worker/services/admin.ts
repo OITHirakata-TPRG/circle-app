@@ -5,6 +5,7 @@ import type {
   AdminMember,
   AdminMemberDetail,
   AdminStatus,
+  RankInfo,
   AuditLogResponse,
   ScheduleResponse,
   SchedulePatch,
@@ -189,4 +190,19 @@ export async function forceLogout(deps: Deps, admin: DbUser, userId: string): Pr
     detail: { name: target.displayName },
     byAdmin: true,
   })
+}
+
+/** `GET /api/circle/ranks`: 階級の番号と、ロールの名前(画面は、番号ではなく名前で表示する)。 */
+export async function listRanks(deps: Deps): Promise<{ items: RankInfo[] }> {
+  const roles = await deps.discord.listRoles()
+  const names = new Map<number, string[]>()
+  for (const role of roles) {
+    const level = deps.config.rankRoleMap[role.id]
+    if (level === undefined) continue
+    names.set(level, [...(names.get(level) ?? []), role.name])
+  }
+  const items = [...names.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([level, list]) => ({ level, name: list.join(' / ') }))
+  return { items }
 }
