@@ -35,6 +35,6 @@ export async function runTable(ctx: InteractionContext): Promise<string> {
 
   const link = `${origin}/games/${id}`
   return channelId
-    ? `卓「${name}」を作成しました。通知先: ${explicit ? '指定したスレッド' : 'このスレッド'}。${link}`
-    : `卓「${name}」を作成しました。通知先は未設定です。Webで設定してください。${link}`
+    ? `卓「${name}」を作成しました \n通知先: <#${channelId}>\n${link}`
+    : `卓「${name}」を作成しました \n通知先は未設定です。Webで設定してください。\n${link}`
 }

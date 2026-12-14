@@ -22,5 +22,5 @@ export async function runEndTable(ctx: InteractionContext): Promise<string> {
   if (picked.kind === 'need_table') throw new BotMessage(MSG.needTable)
 
   await patchGame(deps, actor, picked.game.id, { status: 'ended' })
-  return `卓「${picked.game.name}」を終了にしました。通知と予定の対象から外れます(Webで、進行中に戻せます)`
+  return `卓「${picked.game.name}」を終了卓にしました\n通知と予定の対象から外れます (Discordのタグの編集も忘れずに)`
 }

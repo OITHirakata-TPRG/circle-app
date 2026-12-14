@@ -1,17 +1,18 @@
 import type { InteractionContext } from '../../context'
-import { componentsV2 } from '../../responses'
+import { ComponentsV2 } from '../../responses'
 import type { InteractionResponse } from '../../types'
 
 /** `/help`(3.6) */
 export function runHelp(ctx: InteractionContext): InteractionResponse {
-  return componentsV2([
+  return ComponentsV2([
     [
       '### 予定管理Bot',
-      '・/table name … 卓を作ります(卓のスレッドの中で使うと、そのスレッドが通知先になります)',
-      '・/add day hour [month] [minute] [table] … 卓のスレッドの中で、予定を確定します',
-      '・/remove session … 予定を取り消します',
-      '・/end-table [table] … 卓を終了にします',
-      `詳しい操作や、予定の入力は、サイトで行えます: ${ctx.origin}`,
+      '**予定管理用のBotです**',
+      '・`/table`  : 卓を作ります(卓のフォーラムの中で使うと、そのフォーラムが通知先になります)',
+      '・`/add`  : 卓のスレッドの中で、予定を確定します',
+      '・`/remove` : 予定を取り消します',
+      '・`/end-table` : 卓をWeb上で終了卓にします',
+      `\n詳しい操作や、予定の入力は、サイトで行えます\n${ctx.origin}`,
     ].join('\n'),
   ])
 }

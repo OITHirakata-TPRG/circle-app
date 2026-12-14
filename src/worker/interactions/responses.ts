@@ -36,12 +36,33 @@ export const publicQuiet = (content: string): InteractionResponse => ({
 /** 「処理中」(本人にだけ見える)。完了後に、`editOriginalResponse` で結果に置き換える。 */
 export const deferred = (): InteractionResponse => ({ type: 5, data: { flags: FLAG_EPHEMERAL } })
 
+/** 公開の「処理中」(通知を抑える)。完了後に、`editOriginalResponse` で結果に置き換える。 */
+export const publicDeferred = (): InteractionResponse => ({
+  type: 5,
+  data: { flags: FLAG_SUPPRESS_NOTIFICATIONS, allowed_mentions: { parse: [] } },
+})
+
 export const autocompleteChoices = (
   choices: { name: string; value: string }[],
 ): InteractionResponse => ({ type: 8, data: { choices: choices.slice(0, 25) } })
 
-/** `/help` と `/info`: 本人にだけ見える、Components V2(Container + Text Display)。 */
-export const componentsV2 = (texts: string[]): InteractionResponse => ({
+/** `/help``: Components V2(Container + Text Display)。 */
+export const ComponentsV2 = (texts: string[]): InteractionResponse => ({
+  type: 4,
+  data: {
+    flags: FLAG_COMPONENTS_V2 | FLAG_SUPPRESS_NOTIFICATIONS,
+    components: [
+      {
+        type: 17,
+        accent_color: ACCENT,
+        components: texts.map((content) => ({ type: 10, content })),
+      },
+    ],
+  },
+})
+
+/** `/info`: 本人にだけ見える、Components V2(Container + Text Display)。 */
+export const privateComponentsV2 = (texts: string[]): InteractionResponse => ({
   type: 4,
   data: {
     flags: FLAG_COMPONENTS_V2 | FLAG_EPHEMERAL,

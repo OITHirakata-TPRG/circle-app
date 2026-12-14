@@ -7,12 +7,14 @@ import { runEndTable } from './main/handlers/end-table'
 import { runHelp } from './main/handlers/help'
 import { runRemove } from './main/handlers/remove'
 import { runTable } from './main/handlers/table'
-import { ephemeral } from './responses'
+import { publicQuiet } from './responses'
 import type { InteractionResponse } from './types'
 
 export type CommandEntry =
-  /** 時間がかかる処理: まず「処理中」を返し、完了後に、文面で置き換える */
+  /** 時間がかかる処理: まず「処理中」を返し、完了後に、文面で置き換える。使用者にしか表示されない*/
   | { kind: 'deferred'; run: (ctx: InteractionContext) => Promise<string> }
+  /** 時間がかかる処理: まず「処理中」を返し、完了後に、文面で置き換える。公開される */
+  | { kind: 'publicDeferred'; run: (ctx: InteractionContext) => Promise<string> }
   /** 直接応答する処理 */
   | {
       kind: 'direct'
@@ -28,12 +30,12 @@ export const DICE_REGISTRY: Record<string, CommandEntry> = {
 }
 
 export const MAIN_REGISTRY: Record<string, CommandEntry> = {
-  table: { kind: 'deferred', run: runTable },
+  table: { kind: 'publicDeferred', run: runTable },
   add: { kind: 'deferred', run: runAdd },
   remove: { kind: 'deferred', run: runRemove },
   'end-table': {
     kind: 'direct',
-    run: async (ctx) => ephemeral(await runEndTable(ctx)),
+    run: async (ctx) => publicQuiet(await runEndTable(ctx)),
   },
   help: { kind: 'direct', run: runHelp },
 }

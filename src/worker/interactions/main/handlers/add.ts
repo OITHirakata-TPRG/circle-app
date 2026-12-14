@@ -55,10 +55,10 @@ export async function runAdd(ctx: InteractionContext): Promise<string> {
   const { session, notice } = result
   const head = `${formatStart(session.startAt)} ー ${picked.game.name}`
   if (notice === 'failed') {
-    return `予定は確定しましたが、通知の送信に失敗しました。${MSG.noticeFailed}\n${head}`
+    return `予定は確定しましたが通知の送信に失敗しました\n${MSG.noticeFailed}\n${head}`
   }
   const notifyAt = session.notifyAt
     ? `${formatMonthDayWeekday(toJstDate(session.notifyAt))} ${toJstTime(session.notifyAt)}`
     : 'なし'
-  return `予定を確定しました: ${head}。当日の通知: ${notifyAt}。`
+  return `### 予定を確定しました\n${head}\n通知時間 : ${notifyAt}`
 }

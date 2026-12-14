@@ -3,7 +3,7 @@
 import { findDiceSystemId, saveDiceSystemId } from '../../db/dice-settings'
 import { stringOption, type InteractionContext } from '../context'
 import { MSG } from '../messages'
-import { componentsV2, ephemeral, publicQuiet } from '../responses'
+import { ComponentsV2, privateComponentsV2, ephemeral, publicQuiet } from '../responses'
 import type { InteractionResponse } from '../types'
 import { loadSystem } from './loader'
 import { DICE_SYSTEMS, systemOf } from './systems'
@@ -84,12 +84,12 @@ export async function runInfo(ctx: InteractionContext): Promise<InteractionRespo
           line.trim() !== '' && !line.includes('コマンドガイド') && !line.includes(GUIDE_URL),
       )
       .map((line) => `- ${line}`)
-    return componentsV2([
+    return privateComponentsV2([
       ...chunks(`### 共通ダイス\n>>> ${escapeAsterisks(lines.join('\n'))}`),
       `詳細は下記URLのコマンドガイドを参照\n${GUIDE_URL}`,
     ])
   }
-  return componentsV2([
+  return privateComponentsV2([
     ...chunks(`### ${system.name} ダイス説明\n>>> ${escapeAsterisks(help)}`),
     `共通ダイスの詳細は下記URLのコマンドガイドを参照\n${GUIDE_URL}`,
   ])
@@ -97,14 +97,14 @@ export async function runInfo(ctx: InteractionContext): Promise<InteractionRespo
 
 /** `/help`(5.6) */
 export function runDiceHelp(): InteractionResponse {
-  return componentsV2([
+  return ComponentsV2([
     [
       '### ダイスBot',
-      'BCDiceを利用したDiscord用のダイスボットです',
-      '・/dice roll(または /d roll) … ダイスを振ります(例: 2d6)',
-      '・/setdice system … 自分の既定のシステムを設定します',
-      '・/info … いまのシステムの、コマンドの説明を表示します',
-      `対応するシステム: ${DICE_SYSTEMS.map((system) => system.name).join('、')}`,
+      '**BCDiceを利用したDiscord用のダイスボットです**',
+      '・`/dice` (または `/d` ) : ダイスを振ります(例: 2d6)',
+      '・`/setdice` : 自分の既定のシステムを設定します',
+      '・`/info` : いまのシステムのコマンドの説明を表示します',
+      `\n**対応するシステム** \n- \`${DICE_SYSTEMS.map((system) => system.name).join('`\n- `')}\``,
     ].join('\n'),
   ])
 }

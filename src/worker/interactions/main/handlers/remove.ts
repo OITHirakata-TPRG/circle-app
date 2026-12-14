@@ -18,8 +18,8 @@ export async function runRemove(ctx: InteractionContext): Promise<string> {
     const { gameName, startAt, notice } = await removeSessionByBot(deps, actor, sessionId)
     const head = `${formatStart(startAt)} ー ${gameName}`
     return notice === 'failed'
-      ? `予定を取り消しましたが、通知の送信に失敗しました。${MSG.noticeFailed}\n${head}`
-      : `予定を取り消しました: ${head}`
+      ? `予定を取り消しましたが通知の送信に失敗しました\n${MSG.noticeFailed}\n${head}`
+      : `### 予定を取り消しました\n${head}`
   } catch (error) {
     if (error instanceof AppError && error.code === 'not_found') {
       throw new BotMessage(MSG.sessionNotFound)

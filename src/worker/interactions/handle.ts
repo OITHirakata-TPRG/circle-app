@@ -9,7 +9,7 @@ import { MSG } from './messages'
 import { runAutocomplete } from './main/handlers/autocomplete'
 import { runRoleButton } from './roles/button'
 import { DICE_REGISTRY, MAIN_REGISTRY } from './registry'
-import { clip, deferred, ephemeral, pong } from './responses'
+import { clip, deferred, publicDeferred, ephemeral, pong } from './responses'
 import { BotMessage, InteractionType, type Interaction, type InteractionResponse } from './types'
 
 export type BotName = 'main' | 'roles' | 'dice'
@@ -91,5 +91,6 @@ async function handleMain(
       }
     })(),
   )
+  if (entry.kind === 'publicDeferred') return publicDeferred()
   return deferred()
 }
