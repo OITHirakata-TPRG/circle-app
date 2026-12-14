@@ -207,7 +207,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 }
 ```
 - `config` は、画面の表示用(期の表記、DiscordのスレッドへのリンクのためのサーバーID)。
-- `adminAlert` は、**管理者にだけ**入る(それ以外は `null`)。Node.jsのサポート期限(EOL)が近づいた、または過ぎたときの警告で、画面は、全ページの上部のバナーに使う。例: `{ "nodeEol": { "level": "warn", "eolDate": "2029-04-30", "daysLeft": 150 } }`。`level` は、`warn`(残り180日以内)/ `critical`(30日以内)/ `expired`(期限切れ)。警告がなければ `null`。
+- `adminAlert` は、**管理者にだけ**入る(それ以外は `null`)。Node.jsのサポート期限(EOL)が近づいた、または過ぎたときの警告で、画面は、全ページの上部のバナーに使う。例: `{ "nodeEol": { "level": "warn", "major": 26, "eolDate": "2029-04-30", "daysLeft": 150, "enforced": true } }`。`level` は、`warn`(残り180日以内)/ `critical`(30日以内)/ `expired`(期限切れ)。警告がなければ `null`。
 
 ### 3.5 `GET /api/home`
 - **権限**: ログイン。自分が参加している**進行中の卓すべて**の、次の回。件数の上限はなく、「さらに表示」もない。
@@ -476,7 +476,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 - 資格を失う人が、5人以上なら、管理用のチャンネルに、人数と名前、削除予定日を投稿する(Cronと同じ)。
 
 ### 7.3 `GET /api/circle/logs`
-- **クエリ**: `limit`(既定50、最大100)、`before`(カーソル)、`actor`(ユーザーID)、`action`(完全一致)、`from`・`to`(日付)。新しい順。
+- **クエリ**: `limit`(既定50、最大100)、`before`(カーソル。前のページの `nextCursor` を、そのまま渡す)、`actor`(ユーザーID。Cronは `system`)、`action`(完全一致)、`from`・`to`(日付 `YYYY-MM-DD`。JST。**`to` の日も含む**)。新しい順(同時刻は、IDの降順)。不正なカーソル・日付は、`validation_error`。
 ```json
 { "items": [ { "id": "…", "at": 1796558400, "actorId": "…", "actorName": "…",
                "action": "game.update", "targetType": "game", "targetId": "…",
@@ -487,7 +487,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 ### 7.4 メンバー
 | API | 内容 | ログ |
 |---|---|---|
-| `GET /api/circle/members?q=&rank=&term=` | メンバー一覧。`q`は表示名の部分一致。`items` は `{ user: UserSummary, discordId, isAdmin, leftAt, createdAt }` | |
+| `GET /api/circle/members?q=&rank=&term=` | メンバー一覧(猶予中の人も含む。名前順、200件まで)。`q`は表示名の部分一致(`%` や `_` は、ただの文字)、`rank`・`term` は一致。`items` は `{ user: UserSummary, discordId, isAdmin, leftAt, createdAt }` | |
 | `GET /api/circle/members/:userId` | 詳細。上の項目に加えて、参加している卓(`games: [{ id, name, status, isGm }]`) | |
 | `GET /api/circle/members/:userId/schedule?from=&to=` | そのメンバーの予定。出力は4.1と同じ | |
 | `PATCH /api/circle/members/:userId/schedule/:date` | そのメンバーの予定を変更。入出力は4.2と同じ(予定のある枠のルールも同じ)。`detail` に変更前後を記録 | ○ |
@@ -503,22 +503,22 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 ### 7.6 ロール付与パネル
 | API | 内容 | ログ |
 |---|---|---|
-| `GET /api/circle/role-panels` | 一覧(`id`、`channelId`、`messageId`(未送信なら `null`)、`itemCount`) | |
-| `POST /api/circle/role-panels` | 作成 | ○ |
+| `GET /api/circle/role-panels` | 一覧(`id`、`channelId`、`messageId`(未送信なら `null`)、`content`、`itemCount`)。新しい順 | |
+| `POST /api/circle/role-panels` | 作成。**201**。出力は、詳細(`GET /api/circle/role-panels/:id`)と同じ | ○ |
 | `GET /api/circle/role-panels/:id` | 詳細(ボタンの一覧つき) | |
-| `PATCH /api/circle/role-panels/:id` | 編集(DBの更新のみ。Discordのメッセージには、送信するまで反映されない) | ○ |
-| `DELETE /api/circle/role-panels/:id` | 削除。**既定でDiscordのメッセージも削除**する(ボタンが残らないように。失敗しても、DBの行は削除し、結果を返す) | ○ |
-| `POST /api/circle/role-panels/:id/send` | Discordへ送信。`messageId` が未保存なら新規に投稿して保存、あれば、そのメッセージを編集する。ロール付与Botに、そのチャンネルへの投稿権限がなければ、`discord_error`(理由コード `discord_403`) | ○ |
-| `GET /api/circle/discord/roles` | パネルで選べるロールの一覧(`id`、`name`、`color`)。**管理者ロール、上位の階級ロール、Botのロール以上のものは、返さない**(下位2つの階級ロールと、期のロールは、返す) | |
-| `GET /api/circle/discord/emojis` | サーバーのカスタム絵文字の一覧(`id`、`name`、`animated`) | |
-| `GET /api/circle/discord/channels` | パネルの送信先に選べる、テキストチャンネルの一覧(`id`、`name`) | |
+| `PATCH /api/circle/role-panels/:id` | 編集(DBの更新のみ。Discordのメッセージには、送信するまで反映されない)。ボタンは、全部を入れ替える。**送信先のチャンネルを変えたら、`messageId` を `null` に戻す**(前のメッセージは、編集できないため。次の送信で、新しく投稿する。前のメッセージは、手動で削除する) | ○ |
+| `DELETE /api/circle/role-panels/:id` | 削除。**既定でDiscordのメッセージも削除**する(ボタンが残らないように。失敗しても、DBの行は削除し、結果を返す)。クエリ `deleteMessage=false` で、メッセージを残せる。**200** `{ "messageDeleted": true / false / null }`(`null` = 削除を試みていない: 未送信、または残す指定) | ○ |
+| `POST /api/circle/role-panels/:id/send` | Discordへ送信。`messageId` が未保存なら新規に投稿して保存、あれば、そのメッセージを編集する。ロール付与Botに、そのチャンネルへの投稿権限がなければ、`discord_error`(**応答の `error.reason` に、理由コード `discord_403`**。画面が、文言を出し分けるため。秘密は含まない)。出力は、詳細 | ○ |
+| `GET /api/circle/discord/roles` | パネルで選べるロールの一覧(`items: [{ id, name, color }]`。位置の高い順)。**管理者ロール、上位の階級ロール、Botのロール以上のもの、@everyone、連携が管理するロールは、返さない**(下位2つの階級ロールと、期のロールは、返す)。Botのロールの位置は、`DISCORD_APP_ID_ROLES`(Botのユーザー)のロールから求める(**未設定なら、この絞り込みは行わない**) | |
+| `GET /api/circle/discord/emojis` | サーバーのカスタム絵文字の一覧(`items: [{ id, name, animated }]`) | |
+| `GET /api/circle/discord/channels` | パネルの送信先に選べる、テキストチャンネル(お知らせを含む)の一覧(`items: [{ id, name }]`) | |
 
 - **作成・編集の入力**
 ```json
 { "channelId": "…", "content": "ロールを選んでください",
   "items": [ { "roleId": "…", "label": "…", "emojiName": "🎲", "emojiId": null, "emojiAnimated": false } ] }
 ```
-  - `items` の順番が、`position` になる。1パネルに最大25個。各ボタンには、**文字か絵文字の、少なくとも一方が必要**(Discordの仕様)。文字は80文字まで(違反は `validation_error`)。含まれるロールが使えないものなら、`role_not_allowed`(保存時にサーバーで検証する。画面の選択肢の絞り込みだけに頼らない)。
+  - `items` の順番が、`position` になる。1パネルに最大25個。各ボタンには、**文字か絵文字の、少なくとも一方が必要**(Discordの仕様)。文字は80文字まで。**同じロールを、複数のボタンに使えない**(`role_panel_items` の主キーが `(panel_id, role_id)` のため)。本文は、1〜2000文字。違反は `validation_error`。含まれるロールが使えないものなら、`role_not_allowed`(保存時にサーバーで検証する。画面の選択肢の絞り込みだけに頼らない)。
 - Discordを呼ぶAPIは、60秒に5回(1.9)。
 
 ---
@@ -575,8 +575,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | ② 予定入力 | 4章、3.5 `home` |
 | ③ 卓と回 | 5章、6章(通知の送信を除く)、6.6 `calendar`、5.8 `availability`。③では、通知先の検証(`invalid_notify_channel`)は、ID(数字)の形式の確認だけで、通知の結果(`notice`)は、常に `skipped`(④で、Discordでの検証と、通知の送信を実装した) |
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
-| ⑤ Bot | 8章 `/interactions/*`、7.6 ロール付与パネル |
-| ⑥ 管理画面 | 7.1・7.3・7.4 |
+| ⑤ Bot | 8章 `/interactions/*`(パネルのボタンの処理を含む) |
+| ⑥ 管理画面 | 7.1・7.3・7.4、7.6 ロール付与パネルの管理、Node.jsのEOLの警告・停止 |
 | ⑦ ID/Pass認証 【将来】 | 3章に、ID/Passのログインを追加 |
 
 ### ファイルとの対応(`06-internals.md` の構成と合わせる)

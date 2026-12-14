@@ -106,7 +106,7 @@ yotei/
 | `DISCORD_BOT_TOKEN_ROLES` | シークレット | ロール付与Bot(パネルの投稿、ロールの付与・解除) |
 | `DISCORD_GUILD_ID` | テキスト | 対象のサーバー |
 | `DISCORD_APP_ID_MAIN` / `DISCORD_PUBLIC_KEY_MAIN` | テキスト | 予定管理Botのアプリケーション。公開鍵は署名の検証用で、秘密ではない |
-| `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Bot |
+| `DISCORD_APP_ID_ROLES` / `DISCORD_PUBLIC_KEY_ROLES` | テキスト | ロール付与Bot。**アプリケーションIDは、Botのユーザーとして使い、パネルで選べるロールを「Botのロールより下」に絞るのに使う**(未設定なら、絞らない) |
 | `DISCORD_APP_ID_DICE` / `DISCORD_PUBLIC_KEY_DICE` | テキスト | ダイスBot(同じWorkerに組み込む。アプリケーションIDは、コマンドの登録のスクリプトだけが使う) |
 | `DISCORD_BOT_TOKEN_DICE` | `.dev.vars` / `.prod.vars` のみ | ダイスBotのコマンドの登録(`pnpm commands:register`)だけに使う。**Workerには設定しない**(ダイスBotは、コマンドへの応答だけで、RESTを呼ばない) |
 | `FORUM_CHANNEL_ID` | テキスト | 卓のフォーラム |
@@ -144,10 +144,11 @@ yotei/
 
 ### 3.5 ビルド時に埋め込む値(Node.jsのEOL)
 - **目的**: ビルドに使ったNode.jsのサポート期限(EOL)を、Workerに埋め込み、管理者への警告(`01-functional.md` の9.3)に使う。**実行時には、ネットワークを使わない。**
-- **取得**: `pnpm build` の中で、`scripts/node-eol.ts` を実行する。ビルドに使われた**実際のNode.jsのメジャーバージョン**(`process.versions.node`)の、EOLの日付を、Node.jsの公式のリリーススケジュール(`nodejs/Release` の `schedule.json`)から読み、`src/worker/generated/node-eol.json`(`{ major, eolDate, source, generatedAt }`)に書き出して、Workerに同梱する。
+- **取得**: `pnpm build` の中で、`scripts/node-eol.ts` を実行する。ビルドに使われた**実際のNode.jsのメジャーバージョン**(`process.versions.node`)の、EOLの日付を、Node.jsの公式のリリーススケジュール(`nodejs/Release` の `schedule.json`)から読み、`src/worker/generated/node-eol.json`(`{ major, eolDate, source, generatedAt }`)に書き出して、Workerに同梱する。**このファイルは、コミットしてある**(新しく取得した `major` と `eolDate` が、書かれているものと同じなら、書き換えない。ビルドのたびに、差分が出ないように)。
 - **失敗したとき**: ビルドは**失敗させない**。リポジトリにコミットしてある `scripts/node-eol.fallback.json`(メジャーごとの日付の表。年に1回、更新する)を使う。それにもないメジャーなら、`major` だけを記録し、日付は `null`(警告なし。ログに `node.eol.unknown` を残す)。
 - **判定**(実行時): 今日(JST)と `eolDate` の差(`daysLeft`)で、`level` を決める: `ok`(181日以上)、`warn`(180日以内)、`critical`(30日以内)、`expired`(期限切れ)。
-- **使う場所**: `/api/me` の `adminAlert`(管理者のみ)、`/api/circle/status` の `nodeEol`、同期Cronの管理用チャンネルへの通知(7.2)。
+- **使う場所**: `/api/me` の `adminAlert`(管理者のみ)、`/api/circle/status` の `nodeEol`、毎日のCronの、管理用チャンネルへの通知。
+- **管理用チャンネルへの通知**: 毎日のCron(同期のあと)に、残り日数が**しきい値(180・90・30・7・0日)以下になった、最も小さいもの**について、まだ通知していなければ、1回だけ送る。送ったら、操作ログ(`node.eol.notice`、`detail` に `major`・`threshold`)に記録する(これが「送った」印)。送れなかったら記録せず、翌日にまた試す。期限切れ(残り0日未満)は、通知しない(すでに停止している)。
 - **期限後の停止(既定で有効)**: ビルドに使われたNode.jsのEOLの**翌日から**、ミドルウェアが `/api/*` と `/interactions/*` に**503**(`service_unavailable`)を返し、Cronの処理(同期・通知・削除)も行わない。画面は、`/api/me` の503を見て、メンテナンス画面を表示する(`02-ui.md` の8章)。EOLの日付が不明(`null`)のときは、停止しない。更新されないまま期限を過ぎるのは、管理が行き届いていない状態で、危険なため、**サイトの機能をすべて止める**。
 - **非常用**: 変数 `NODE_EOL_ENFORCE` を `off` にすると、停止せず、警告だけになる(リクエストのたびに読むので、**デプロイなしで、すぐに変わる**)。更新して、デプロイすれば、変数を消して、元に戻す。
 - Workerが、自分自身を止めることはできないので、「停止」は、この503で代替する。

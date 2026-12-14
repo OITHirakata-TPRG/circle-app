@@ -29,7 +29,7 @@ function withEntry(
  * 画面には先に反映し、失敗したら、元に戻す(例外を投げるので、呼び出し側が、トーストで知らせる)。
  * 同じ日の更新は、順番に送る(応答の順序が、入れ替わらないように)。
  */
-export function useMySchedule(from: string, to: string) {
+export function useMySchedule(from: string, to: string, basePath = '/api/me/schedule') {
   const [state, setState] = useState<ScheduleState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const dataRef = useRef<ScheduleData | null>(null)
@@ -43,7 +43,7 @@ export function useMySchedule(from: string, to: string) {
 
   useEffect(() => {
     let cancelled = false
-    apiFetch<ScheduleResponse>(`/api/me/schedule?from=${from}&to=${to}`)
+    apiFetch<ScheduleResponse>(`${basePath}?from=${from}&to=${to}`)
       .then((body) => {
         if (cancelled) return
         commit({
@@ -55,7 +55,7 @@ export function useMySchedule(from: string, to: string) {
     return () => {
       cancelled = true
     }
-  }, [from, to, attempt, commit])
+  }, [from, to, basePath, attempt, commit])
 
   const reload = useCallback(() => {
     setState({ status: 'loading' })
@@ -77,7 +77,7 @@ export function useMySchedule(from: string, to: string) {
       pending.current.set(date, (pending.current.get(date) ?? 0) + 1)
       const send = async () => {
         try {
-          const result = await apiFetch<SchedulePatchResponse>(`/api/me/schedule/${date}`, {
+          const result = await apiFetch<SchedulePatchResponse>(`${basePath}/${date}`, {
             method: 'PATCH',
             body: patch,
           })
@@ -108,7 +108,7 @@ export function useMySchedule(from: string, to: string) {
       )
       return run
     },
-    [commit],
+    [commit, basePath],
   )
 
   return { state, update, reload }

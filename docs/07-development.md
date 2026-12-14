@@ -115,7 +115,7 @@ pnpm dev                            # http://localhost:5173
 | スクリプト | 内容 |
 |---|---|
 | `dev` | 開発サーバー(画面とWorkerを、同時に動かす) |
-| `build` | 型チェックと、ビルド |
+| `build` | Node.jsのEOLの日付の取得(`scripts/node-eol.ts`。失敗してもビルドは止めない。06の3.5)、型チェック、ビルド |
 | `check` | `typecheck`、`lint`、`format:check`、`test`、`verify:build` を、まとめて実行(CIでも使う) |
 | `verify:build` | `build` のあとに `scripts/verify-build.ts` を実行し、**本番のビルドに、開発用の機能が含まれていないこと**を確かめる(4.4)。`check` の中でビルドも行うので、Workers Buildsのビルドコマンド(11.5)では、ビルドが2回走る(数秒) |
 | `build:verify` | `build` のあとに `wrangler deploy --dry-run` を実行し、バインディングと設定を確認する(12章の「`build` のあとの確認」) |

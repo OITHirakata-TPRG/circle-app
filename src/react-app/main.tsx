@@ -13,6 +13,13 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MySchedulePage } from './pages/MySchedulePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { CircleLayout } from './pages/circle/CircleLayout'
+import { CirclePage } from './pages/circle/CirclePage'
+import { LogsPage } from './pages/circle/LogsPage'
+import { MemberDetailPage } from './pages/circle/MemberDetailPage'
+import { MembersPage } from './pages/circle/MembersPage'
+import { RolePanelEditPage } from './pages/circle/RolePanelEditPage'
+import { RolePanelsPage } from './pages/circle/RolePanelsPage'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -28,6 +35,16 @@ createRoot(document.getElementById('root')!).render(
               <Route path="games/:id" element={<GameDetailPage />} />
               <Route path="games/:id/edit" element={<GameEditPage />} />
               <Route path="myschedule" element={<MySchedulePage />} />
+              <Route path="circle" element={<CircleLayout />}>
+                <Route index element={<CirclePage />} />
+                <Route path="members" element={<MembersPage />} />
+                <Route path="members/:userId" element={<MemberDetailPage />} />
+                <Route path="logs" element={<LogsPage />} />
+                <Route path="bots" element={<RolePanelsPage />} />
+                <Route path="bots/new" element={<RolePanelEditPage />} />
+                <Route path="bots/:id" element={<RolePanelEditPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
