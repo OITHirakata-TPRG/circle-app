@@ -19,11 +19,43 @@ import {
 } from '../services/admin'
 import { getNodeEolStatus } from '../services/node-eol'
 import { resendNotify } from '../services/notify'
+import {
+  createPanel,
+  editPanel,
+  getPanel,
+  getPanels,
+  listAssignableRoles,
+  removePanel,
+  sendPanel,
+} from '../services/role-panel'
 import { manualSync } from '../services/sync'
 
 const syncInput = z.object({ dryRun: z.boolean().optional() }).strict()
 
 const id = z.string().min(1).max(64)
+const snowflake = z.string().regex(/^\d{1,25}$/)
+const emptyToNull = (value: string | null | undefined) => (value ? value : null)
+const panelItem = z
+  .object({
+    roleId: snowflake,
+    label: z.string().max(200).nullish().transform(emptyToNull),
+    emojiName: z.string().max(64).nullish().transform(emptyToNull),
+    emojiId: snowflake.nullish().transform(emptyToNull),
+    emojiAnimated: z.boolean().default(false),
+  })
+  .strict()
+  .refine((item) => item.emojiId === null || item.emojiName !== null)
+const panelInput = z
+  .object({
+    channelId: snowflake,
+    content: z.string().trim().min(1).max(2000),
+    items: z.array(panelItem).max(25),
+  })
+  .strict()
+const deletePanelQuery = z
+  .object({ deleteMessage: z.enum(['true', 'false']).default('true') })
+  .strict()
+
 const logsQuery = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -114,4 +146,50 @@ export const circleRoutes = new Hono<AppEnv>()
       await resendNotify(c.get('deps'), c.get('user'), c.req.valid('param').sid)
       return c.json({ ok: true })
     },
+  )
+
+  // 7.6: ロール付与パネル
+  .get('/role-panels', async (c) => c.json(await getPanels(c.get('deps'))))
+  .post('/role-panels', limitDiscord, validated('json', panelInput), async (c) =>
+    c.json(await createPanel(c.get('deps'), c.get('user'), c.req.valid('json')), 201),
+  )
+  .get('/role-panels/:id', validated('param', z.object({ id })), async (c) =>
+    c.json(await getPanel(c.get('deps'), c.req.valid('param').id)),
+  )
+  .patch(
+    '/role-panels/:id',
+    limitDiscord,
+    validated('param', z.object({ id })),
+    validated('json', panelInput),
+    async (c) =>
+      c.json(
+        await editPanel(c.get('deps'), c.get('user'), c.req.valid('param').id, c.req.valid('json')),
+      ),
+  )
+  .delete(
+    '/role-panels/:id',
+    limitDiscord,
+    validated('param', z.object({ id })),
+    validated('query', deletePanelQuery),
+    async (c) =>
+      c.json(
+        await removePanel(
+          c.get('deps'),
+          c.get('user'),
+          c.req.valid('param').id,
+          c.req.valid('query').deleteMessage === 'true',
+        ),
+      ),
+  )
+  .post('/role-panels/:id/send', limitDiscord, validated('param', z.object({ id })), async (c) =>
+    c.json(await sendPanel(c.get('deps'), c.get('user'), c.req.valid('param').id)),
+  )
+  .get('/discord/roles', limitDiscord, async (c) =>
+    c.json({ items: await listAssignableRoles(c.get('deps')) }),
+  )
+  .get('/discord/emojis', limitDiscord, async (c) =>
+    c.json({ items: await c.get('deps').discord.listEmojis() }),
+  )
+  .get('/discord/channels', limitDiscord, async (c) =>
+    c.json({ items: await c.get('deps').discord.listTextChannels() }),
   )

@@ -1,7 +1,9 @@
 import { log } from '../lib/log'
 import {
   DiscordError,
+  type DiscordChannel,
   type DiscordClient,
+  type DiscordEmoji,
   type DiscordMember,
   type DiscordReason,
   type DiscordRole,
@@ -145,6 +147,30 @@ export function createRestClient(options: {
         ...active.threads.filter((thread) => thread.parent_id === forum),
         ...archived.threads,
       ].map(toThread)
+    },
+
+    async listEmojis() {
+      const raw = await json<{ id: string; name: string; animated?: boolean }[]>(
+        'GET',
+        `/guilds/${options.guildId}/emojis`,
+      )
+      return raw.map((emoji): DiscordEmoji => ({
+        id: emoji.id,
+        name: emoji.name,
+        animated: emoji.animated ?? false,
+      }))
+    },
+
+    async listTextChannels() {
+      // 0 = テキスト、5 = お知らせ
+      const raw = await json<{ id: string; name: string; type: number; position?: number }[]>(
+        'GET',
+        `/guilds/${options.guildId}/channels`,
+      )
+      return raw
+        .filter((channel) => channel.type === 0 || channel.type === 5)
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+        .map((channel): DiscordChannel => ({ id: channel.id, name: channel.name }))
     },
 
     async getThread(threadId) {

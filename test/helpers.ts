@@ -1,6 +1,11 @@
 import { env } from 'cloudflare:workers'
 import { createMockClient } from '../src/worker/discord/mock'
-import { DiscordError, type DiscordClient, type RolesClient } from '../src/worker/discord/types'
+import {
+  DiscordError,
+  type DiscordClient,
+  type PanelMessage,
+  type RolesClient,
+} from '../src/worker/discord/types'
 import {
   MOCK_ADMIN_ROLE_ID,
   MOCK_ENV,
@@ -59,7 +64,28 @@ export function testDiscord(overrides: Partial<DiscordClient> = {}) {
 /** ロールの付与・解除を記録するクライアント */
 export function testRoles(fail?: DiscordError) {
   const calls: { op: 'add' | 'remove'; userId: string; roleId: string; reason: string }[] = []
+  const panels: {
+    op: 'post' | 'edit' | 'delete'
+    channelId: string
+    messageId?: string
+    message?: PanelMessage
+  }[] = []
+  let nextMessage = 1
   const client: RolesClient = {
+    postPanel: async (channelId, message) => {
+      if (fail) throw fail
+      const messageId = `msg-${nextMessage++}`
+      panels.push({ op: 'post', channelId, messageId, message })
+      return messageId
+    },
+    editPanel: async (channelId, messageId, message) => {
+      if (fail) throw fail
+      panels.push({ op: 'edit', channelId, messageId, message })
+    },
+    deletePanel: async (channelId, messageId) => {
+      if (fail) throw fail
+      panels.push({ op: 'delete', channelId, messageId })
+    },
     addRole: async (userId, roleId, reason) => {
       if (fail) throw fail
       calls.push({ op: 'add', userId, roleId, reason })
@@ -69,7 +95,7 @@ export function testRoles(fail?: DiscordError) {
       calls.push({ op: 'remove', userId, roleId, reason })
     },
   }
-  return { client, calls }
+  return { client, calls, panels }
 }
 
 export function failingDiscord(reason: 'discord_429' | 'discord_5xx' = 'discord_5xx') {
@@ -96,6 +122,7 @@ export async function resetDb(): Promise<void> {
     env.DB.prepare('DELETE FROM games'),
     env.DB.prepare('DELETE FROM users'),
     env.DB.prepare('DELETE FROM audit_logs'),
+    env.DB.prepare('DELETE FROM role_panels'),
   ])
 }
 

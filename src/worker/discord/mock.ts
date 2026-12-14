@@ -25,6 +25,11 @@ export function createMockClient(): DiscordClient {
     },
     listForumThreads: async () =>
       structuredClone(MOCK_THREADS.filter((thread) => thread.parentId === MOCK_FORUM_ID)),
+    listEmojis: async () => [{ id: '960000000000000001', name: 'mock_emoji', animated: false }],
+    listTextChannels: async () => [
+      { id: '970000000000000001', name: '雑談' },
+      { id: '970000000000000002', name: 'ロール付与' },
+    ],
     getThread: async (threadId) => {
       const found = MOCK_THREADS.find((thread) => thread.id === threadId)
       return found ? structuredClone(found) : null

@@ -227,3 +227,31 @@ export type AdminMember = {
 export type AdminMemberDetail = AdminMember & {
   games: { id: string; name: string; status: GameStatus; isGm: boolean }[]
 }
+
+// ---- ロール付与パネル(docs/04-api.md の7.6) ----
+
+export type RolePanelItem = {
+  roleId: string
+  label: string | null
+  emojiName: string | null
+  emojiId: string | null
+  emojiAnimated: boolean
+}
+
+export type RolePanelInput = {
+  channelId: string
+  content: string
+  items: RolePanelItem[]
+}
+
+export type RolePanelDetail = RolePanelInput & { id: string; messageId: string | null }
+
+export type RolePanelListItem = {
+  id: string
+  channelId: string
+  messageId: string | null
+  content: string
+  itemCount: number
+}
+
+export type PanelRole = { id: string; name: string; color: number }

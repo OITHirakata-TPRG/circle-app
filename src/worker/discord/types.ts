@@ -14,7 +14,26 @@ export type DiscordMember = {
   roles: string[]
 }
 
-export type DiscordRole = { id: string; name: string }
+export type DiscordRole = {
+  id: string
+  name: string
+  /** 色(RGBの整数。0 = 色なし) */
+  color: number
+  /** 階層の位置(大きいほど上位) */
+  position: number
+  /** Botや連携が管理するロール(付与できない) */
+  managed: boolean
+}
+
+export type DiscordEmoji = { id: string; name: string; animated: boolean }
+
+export type DiscordChannel = { id: string; name: string }
+
+/** ロール付与パネルのメッセージ(Discordに送る内容) */
+export type PanelMessage = {
+  content: string
+  components: unknown[]
+}
 
 /** フォーラムのスレッド(通知先の候補) */
 export type DiscordThread = {
@@ -49,6 +68,12 @@ export class DiscordError extends Error {
 export interface RolesClient {
   addRole(userId: string, roleId: string, reason: string): Promise<void>
   removeRole(userId: string, roleId: string, reason: string): Promise<void>
+  /** パネルのメッセージを、新しく投稿する(通知は抑える)。投稿したメッセージのIDを返す */
+  postPanel(channelId: string, message: PanelMessage): Promise<string>
+  /** 投稿済みのパネルのメッセージを、編集する */
+  editPanel(channelId: string, messageId: string, message: PanelMessage): Promise<void>
+  /** パネルのメッセージを削除する(すでにない場合は、成功として扱う) */
+  deletePanel(channelId: string, messageId: string): Promise<void>
 }
 
 /** サーバー情報の読み取りは、すべて予定管理Bot(メイン)のトークンで行う。 */
@@ -76,4 +101,8 @@ export interface DiscordClient {
   ): Promise<void>
   /** 1つのスレッド。存在しなければ null */
   getThread(threadId: string): Promise<DiscordThread | null>
+  /** サーバーのカスタム絵文字 */
+  listEmojis(): Promise<DiscordEmoji[]>
+  /** サーバーのテキストチャンネル(パネルの送信先の候補) */
+  listTextChannels(): Promise<DiscordChannel[]>
 }

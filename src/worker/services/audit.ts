@@ -5,7 +5,7 @@ import type { DbUser } from './sync-plan'
 
 export type AuditInput = {
   action: string
-  targetType: 'game' | 'session' | 'user' | 'system'
+  targetType: 'game' | 'session' | 'user' | 'system' | 'role_panel'
   targetId: string
   /** 変更点の要約(短く。秘密情報は入れない) */
   detail?: Record<string, unknown>

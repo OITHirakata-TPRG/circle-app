@@ -14,13 +14,13 @@ export const MOCK_RANK_ROLE_IDS = {
 export const MOCK_TERM_ROLE_IDS = { 24: '910000000000000024', 25: '910000000000000025' } as const
 
 export const MOCK_ROLES = [
-  { id: MOCK_ADMIN_ROLE_ID, name: '管理者' },
-  { id: MOCK_RANK_ROLE_IDS[4], name: '階級4' },
-  { id: MOCK_RANK_ROLE_IDS[3], name: '階級3' },
-  { id: MOCK_RANK_ROLE_IDS[2], name: '階級2' },
-  { id: MOCK_RANK_ROLE_IDS[1], name: '階級1' },
-  { id: MOCK_TERM_ROLE_IDS[24], name: '24期' },
-  { id: MOCK_TERM_ROLE_IDS[25], name: '25期' },
+  { id: MOCK_ADMIN_ROLE_ID, name: '管理者', color: 0xe74c3c, position: 10, managed: false },
+  { id: MOCK_RANK_ROLE_IDS[4], name: '階級4', color: 0, position: 9, managed: false },
+  { id: MOCK_RANK_ROLE_IDS[3], name: '階級3', color: 0, position: 8, managed: false },
+  { id: MOCK_RANK_ROLE_IDS[2], name: '階級2', color: 0, position: 7, managed: false },
+  { id: MOCK_RANK_ROLE_IDS[1], name: '階級1', color: 0, position: 6, managed: false },
+  { id: MOCK_TERM_ROLE_IDS[24], name: '24期', color: 0x3498db, position: 3, managed: false },
+  { id: MOCK_TERM_ROLE_IDS[25], name: '25期', color: 0x2ecc71, position: 2, managed: false },
 ]
 
 export const MOCK_FORUM_ID = '940000000000000001'

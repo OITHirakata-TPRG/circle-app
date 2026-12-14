@@ -14,7 +14,9 @@ import { interactionRoutes } from './routes/interactions'
 import { meRoutes } from './routes/me'
 import { userRoutes } from './routes/users'
 
-const errorBody = (code: string, message: string) => ({ error: { code, message } })
+const errorBody = (code: string, message: string, reason?: string) => ({
+  error: reason ? { code, message, reason } : { code, message },
+})
 
 // 型を、画面と共有するため、`.route()` を、つなげて書く(`AppType`)
 const routes = new Hono<AppEnv>()
@@ -44,7 +46,7 @@ app
   .all('/api/*', (c) => c.json(errorBody('not_found', '見つかりませんでした'), 404))
   .onError((error, c) => {
     if (error instanceof AppError) {
-      return c.json(errorBody(error.code, error.message), error.status, error.headers)
+      return c.json(errorBody(error.code, error.message, error.reason), error.status, error.headers)
     }
     // Discordの失敗は、利用者には `discord_error`(502)として見せる。理由コードは、ログにだけ残す
     if (error instanceof DiscordError) {

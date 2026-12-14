@@ -4,6 +4,7 @@ export type ErrorCode =
   | 'validation_error'
   | 'out_of_range'
   | 'invalid_notify_channel'
+  | 'role_not_allowed'
   | 'gm_required'
   | 'slot_taken'
   | 'notice_disabled'
@@ -24,6 +25,8 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly headers?: Record<string, string>,
+    /** 画面が文言を出し分けるための、Discordの理由コード(`discord_403` など)。秘密を含まない */
+    readonly reason?: string,
   ) {
     super(message)
     this.name = 'AppError'
@@ -51,5 +54,9 @@ export const errors = {
       'Retry-After': String(retryAfterSeconds),
     }),
   discord: () => new AppError(502, 'discord_error', 'Discordとの通信に失敗しました'),
+  roleNotAllowed: () => new AppError(400, 'role_not_allowed', '付与できないロールが含まれています'),
+  /** 理由コードつきのDiscordの失敗(ロール付与パネルの送信など) */
+  discordWithReason: (reason: string) =>
+    new AppError(502, 'discord_error', 'Discordとの通信に失敗しました', undefined, reason),
   server: () => new AppError(500, 'server_error', 'エラーが発生しました'),
 }
