@@ -3,17 +3,93 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { validated } from '../lib/validate'
+import { date, scheduleQuery, schedulePatch } from './schedule-schema'
 import { requireAdmin, requireUser } from '../middleware/auth'
 import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
 import { limitByUser, limitDiscord } from '../middleware/rate-limit'
+import {
+  forceLogout,
+  getAdminMember,
+  getAdminStatus,
+  getAuditLogs,
+  getMemberSchedule,
+  listAdminMembers,
+  patchMemberSchedule,
+} from '../services/admin'
+import { getNodeEolStatus } from '../services/node-eol'
 import { resendNotify } from '../services/notify'
 import { manualSync } from '../services/sync'
 
 const syncInput = z.object({ dryRun: z.boolean().optional() }).strict()
 
+const id = z.string().min(1).max(64)
+const logsQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    before: z.string().min(1).max(200).optional(),
+    actor: id.optional(),
+    action: z.string().min(1).max(64).optional(),
+    from: date.optional(),
+    to: date.optional(),
+  })
+  .strict()
+const membersQuery = z
+  .object({
+    q: z.string().max(50).optional(),
+    rank: z.coerce.number().int().min(1).max(99).optional(),
+    term: z.coerce.number().int().min(1).max(999).optional(),
+  })
+  .strict()
+
 export const circleRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, requireAdmin, limitByUser)
+
+  // 7.1: 管理トップ
+  .get('/status', async (c) => c.json(await getAdminStatus(c.get('deps'), getNodeEolStatus())))
+
+  // 7.3: 操作ログ(新しい順)
+  .get('/logs', validated('query', logsQuery), async (c) =>
+    c.json(await getAuditLogs(c.get('deps'), c.req.valid('query'))),
+  )
+
+  // 7.4: メンバー
+  .get('/members', validated('query', membersQuery), async (c) =>
+    c.json(await listAdminMembers(c.get('deps'), c.req.valid('query'))),
+  )
+  .get('/members/:userId', validated('param', z.object({ userId: id })), async (c) =>
+    c.json(await getAdminMember(c.get('deps'), c.req.valid('param').userId)),
+  )
+  .get(
+    '/members/:userId/schedule',
+    validated('param', z.object({ userId: id })),
+    validated('query', scheduleQuery),
+    async (c) => {
+      const { from, to } = c.req.valid('query')
+      return c.json(await getMemberSchedule(c.get('deps'), c.req.valid('param').userId, from, to))
+    },
+  )
+  .patch(
+    '/members/:userId/schedule/:date',
+    validated('param', z.object({ userId: id, date })),
+    validated('json', schedulePatch),
+    async (c) => {
+      const { userId, date: target } = c.req.valid('param')
+      return c.json(
+        await patchMemberSchedule(
+          c.get('deps'),
+          c.get('user'),
+          userId,
+          target,
+          c.req.valid('json'),
+        ),
+      )
+    },
+  )
+  .post('/members/:userId/logout', validated('param', z.object({ userId: id })), async (c) => {
+    await forceLogout(c.get('deps'), c.get('user'), c.req.valid('param').userId)
+    return c.body(null, 204)
+  })
 
   // 7.2: メンバー・ロールの同期(削除は行わない)。ドライランは、何も変更せず、変更の内容だけを返す
   .post('/sync', limitDiscord, validated('json', syncInput), async (c) => {

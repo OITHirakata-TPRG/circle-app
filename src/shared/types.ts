@@ -162,3 +162,68 @@ export type ForumThread = {
   /** すでに、このスレッドを通知先にしている卓(参考の表示。選択は妨げない) */
   linkedGames: { id: string; name: string; status: GameStatus }[]
 }
+
+// ---- 管理(docs/04-api.md の7章) ----
+
+export type SyncCounts = { created: number; updated: number; left: number; returned: number }
+
+export type NodeEolLevel = 'ok' | 'warn' | 'critical' | 'expired'
+
+export type NodeEolStatus = {
+  major: number | null
+  eolDate: string | null
+  daysLeft: number | null
+  level: NodeEolLevel
+  /** 期限後の停止が、有効か(非常用の `NODE_EOL_ENFORCE=off` のときは false) */
+  enforced: boolean
+}
+
+export type AdminStatus = {
+  lastSync: {
+    at: number
+    source: 'cron' | 'web'
+    ok: boolean
+    counts: SyncCounts | null
+    error: string | null
+  } | null
+  /** 最後に成功した同期から、36時間以上経っているか */
+  syncStale: boolean
+  nodeEol: NodeEolStatus
+  gracePeriod: { displayName: string; leftAt: number; deleteAt: number }[]
+  notifyFailures: {
+    sessionId: string
+    gameId: string
+    gameName: string
+    startAt: number
+    attempts: number
+    error: string | null
+  }[]
+  gmlessGames: { id: string; name: string }[]
+}
+
+export type AuditLogItem = {
+  id: string
+  at: number
+  actorId: string
+  actorName: string
+  action: string
+  targetType: string
+  targetId: string
+  detail: string | null
+  byAdmin: boolean
+  source: 'web' | 'discord' | 'cron'
+}
+
+export type AuditLogResponse = { items: AuditLogItem[]; nextCursor: string | null }
+
+export type AdminMember = {
+  user: UserSummary
+  discordId: string
+  isAdmin: boolean
+  leftAt: number | null
+  createdAt: number
+}
+
+export type AdminMemberDetail = AdminMember & {
+  games: { id: string; name: string; status: GameStatus; isGm: boolean }[]
+}
