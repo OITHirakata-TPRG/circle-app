@@ -19,7 +19,7 @@ export const DICE_COMMANDS = [
   { name: 'd', description: '/dice の短縮です', contexts: [0], options: [rollOption] },
   {
     name: 'setdice',
-    description: '自分の、既定のダイスシステムを変更します',
+    description: '自分の既定のダイスシステムを変更します',
     contexts: [0],
     options: [
       {
@@ -33,8 +33,8 @@ export const DICE_COMMANDS = [
   },
   {
     name: 'info',
-    description: 'いま設定しているシステムの、コマンドの説明を表示します',
+    description: 'いま設定しているシステムのコマンドの説明を表示します',
     contexts: [0],
   },
-  { name: 'help', description: 'このBotの説明と、コマンドの一覧を表示します', contexts: [0] },
+  { name: 'help', description: 'このBotの説明とコマンドの一覧を表示します', contexts: [0] },
 ] as const

@@ -54,9 +54,12 @@ export async function runTable(ctx: InteractionContext): Promise<string> {
   }
 
   const link = `${origin}/games/${id}`
+  const GM = `\nGM: <@${actor.discordId}>`
   const members =
-    users.length > 0 ? `\nメンバー: ${users.map((user) => `<@${user.discordId}>`).join(' ')}` : ''
+    users.length > 0
+      ? `\nメンバー: ${users.map((user) => `<@${user.discordId}>`).join(' ')}`
+      : '\nメンバー: 未設定'
   return channelId
-    ? `卓「${name}」を作成しました \n通知先: <#${channelId}>${members}\n${link}`
-    : `卓「${name}」を作成しました \n通知先は未設定です。Webで設定してください。${members}\n${link}`
+    ? `卓「${name}」を作成しました \n通知先: <#${channelId}>${GM}${members}\n${link}`
+    : `卓「${name}」を作成しました \n通知先は未設定です。Webで設定してください。${GM}${members}\n${link}`
 }
