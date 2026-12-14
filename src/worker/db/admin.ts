@@ -206,3 +206,21 @@ export async function listUserGames(
     isGm: row.is_gm === 1,
   }))
 }
+
+/** そのメジャー・しきい値の、Node.jsのEOLの通知を、すでに送ったか。 */
+export async function findEolNotice(
+  db: D1Database,
+  major: number,
+  threshold: number,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 AS found FROM audit_logs
+       WHERE action = 'node.eol.notice'
+         AND json_extract(detail, '$.major') = ?1 AND json_extract(detail, '$.threshold') = ?2
+       LIMIT 1`,
+    )
+    .bind(major, threshold)
+    .first()
+  return row !== null
+}

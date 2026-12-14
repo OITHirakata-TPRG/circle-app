@@ -49,6 +49,8 @@ const schema = z.object({
   TERM_ROLE_SUFFIX: z.string().default('期'),
   TERM_ROLE_MAP: jsonString(z.record(z.string(), z.number().int().min(1))).optional(),
   ALLOWED_COUNTRIES: jsonString(z.array(z.string())).optional(),
+  // `off` にすると、Node.jsの期限後の停止を行わない(非常用)
+  NODE_EOL_ENFORCE: z.string().optional(),
   DEV_LOGIN: z.string().optional(),
   DEV_NOW: z.string().optional(),
   DISCORD_MOCK: z.string().optional(),
@@ -74,6 +76,8 @@ export type AppConfig = {
   termSuffix: string
   termRoleMap: Record<string, number> | undefined
   allowedCountries: string[]
+  /** Node.jsの期限の翌日からの停止が有効か(`NODE_EOL_ENFORCE=off` のときだけ false) */
+  nodeEolEnforce: boolean
   /** 開発用のビルドで、`DEV_LOGIN=1` のときだけ true */
   devLogin: boolean
   devNow: string | undefined
@@ -132,6 +136,7 @@ export function loadEnv(env: Env): AppConfig {
     termSuffix: value.TERM_ROLE_SUFFIX,
     termRoleMap: value.TERM_ROLE_MAP,
     allowedCountries: value.ALLOWED_COUNTRIES ?? [],
+    nodeEolEnforce: value.NODE_EOL_ENFORCE?.trim().toLowerCase() !== 'off',
     devLogin: import.meta.env.DEV && value.DEV_LOGIN === '1',
     devNow: import.meta.env.DEV ? value.DEV_NOW : undefined,
     discordMock: import.meta.env.DEV && value.DISCORD_MOCK === '1',

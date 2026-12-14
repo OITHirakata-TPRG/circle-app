@@ -50,7 +50,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/node-eol.ts && tsc -b && vite build",
     "build:verify": "pnpm build && wrangler deploy --dry-run",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm verify:build",
     "typecheck": "tsc -b",

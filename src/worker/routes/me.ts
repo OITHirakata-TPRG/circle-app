@@ -7,6 +7,7 @@ import type { AppEnv } from '../middleware/context'
 import { requireUser } from '../middleware/auth'
 import { withDeps } from '../middleware/base'
 import { limitByUser } from '../middleware/rate-limit'
+import { adminAlertOf, getNodeEolStatus } from '../services/node-eol'
 import { isAdmin } from '../services/permissions'
 import { getMySchedule, patchMySchedule } from '../services/schedules'
 import { toUserSummary } from '../services/user-summary'
@@ -14,13 +15,15 @@ import { toUserSummary } from '../services/user-summary'
 export const meRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, limitByUser)
 
-  // 3.4: 自分の情報。`adminAlert`(Node.jsのEOLの警告)は、EOLの仕組みを入れる段階で埋める
+  // 3.4: 自分の情報。`adminAlert`(Node.jsのEOLの警告)は、管理者にだけ入る
   .get('/', (c) => {
-    const { config } = c.get('deps')
+    const deps = c.get('deps')
+    const { config } = deps
+    const admin = isAdmin(c.get('user'))
     const body: MeResponse = {
       user: toUserSummary(c.get('user')),
-      isAdmin: isAdmin(c.get('user')),
-      adminAlert: null,
+      isAdmin: admin,
+      adminAlert: admin ? adminAlertOf(getNodeEolStatus(deps)) : null,
       config: {
         termPrefix: config.termPrefix,
         termSuffix: config.termSuffix,

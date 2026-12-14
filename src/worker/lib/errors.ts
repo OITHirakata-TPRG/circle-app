@@ -58,5 +58,6 @@ export const errors = {
   /** 理由コードつきのDiscordの失敗(ロール付与パネルの送信など) */
   discordWithReason: (reason: string) =>
     new AppError(502, 'discord_error', 'Discordとの通信に失敗しました', undefined, reason),
+  serviceUnavailable: () => new AppError(503, 'service_unavailable', '現在、ご利用いただけません'),
   server: () => new AppError(500, 'server_error', 'エラーが発生しました'),
 }

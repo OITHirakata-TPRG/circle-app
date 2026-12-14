@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { DiscordError } from './discord/types'
 import { AppError } from './lib/errors'
 import { log } from './lib/log'
-import { apiHeaders, countryGate, limitBody, originCheck } from './middleware/base'
+import { apiHeaders, countryGate, limitBody, nodeEolGate, originCheck } from './middleware/base'
 import type { AppEnv } from './middleware/context'
 import { authRoutes } from './routes/auth'
 import { calendarRoutes } from './routes/calendar'
@@ -33,12 +33,13 @@ const routes = new Hono<AppEnv>()
 const devRoutes = import.meta.env.DEV ? (await import('./dev/routes')).devRoutes : undefined
 
 const app = new Hono<AppEnv>()
-  .use('/api/*', apiHeaders, countryGate, originCheck, limitBody)
+  .use('/api/*', apiHeaders, nodeEolGate, countryGate, originCheck, limitBody)
   .route('/', routes)
 
 if (devRoutes) app.route('/api/dev', devRoutes)
 
 // DiscordのInteractions(署名の検証が、認証の代わり。`/api/*` のミドルウェアは通らない)
+app.use('/interactions/*', nodeEolGate)
 app.route('/interactions', interactionRoutes)
 
 // 未知の `/api/*` は、JSONの404

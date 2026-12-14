@@ -140,10 +140,21 @@ export type CalendarSession = {
   members: UserSummary[]
 }
 
+/** 管理者にだけ入る警告(Node.jsのサポート期限)。警告がなければ、`adminAlert` は null */
+export type AdminAlert = {
+  nodeEol: {
+    level: Exclude<NodeEolLevel, 'ok'>
+    major: number | null
+    eolDate: string
+    daysLeft: number
+    enforced: boolean
+  }
+}
+
 export type MeResponse = {
   user: UserSummary
   isAdmin: boolean
-  adminAlert: null
+  adminAlert: AdminAlert | null
   config: { termPrefix: string; termSuffix: string; discordGuildId: string }
 }
 

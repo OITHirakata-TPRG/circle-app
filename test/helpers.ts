@@ -37,6 +37,7 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
     termSuffix: '期',
     termRoleMap: undefined,
     allowedCountries: [],
+    nodeEolEnforce: true,
     devLogin: false,
     devNow: undefined,
     discordMock: false,

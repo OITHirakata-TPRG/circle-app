@@ -78,7 +78,9 @@ export const circleRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, requireAdmin, limitByUser)
 
   // 7.1: 管理トップ
-  .get('/status', async (c) => c.json(await getAdminStatus(c.get('deps'), getNodeEolStatus())))
+  .get('/status', async (c) =>
+    c.json(await getAdminStatus(c.get('deps'), getNodeEolStatus(c.get('deps')))),
+  )
 
   // 7.3: 操作ログ(新しい順)
   .get('/logs', validated('query', logsQuery), async (c) =>

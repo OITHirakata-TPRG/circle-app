@@ -12,6 +12,8 @@ export type LogEvent =
   | 'notice.failed'
   | 'notify.failed'
   | 'ratelimit.hit'
+  | 'node.eol.stopped'
+  | 'node.eol.notice_failed'
   | 'env.invalid'
   | 'error.unhandled'
 
