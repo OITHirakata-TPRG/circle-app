@@ -3,7 +3,7 @@
 import { findDiceSystemId, saveDiceSystemId } from '../../db/dice-settings'
 import { stringOption, type InteractionContext } from '../context'
 import { MSG } from '../messages'
-import { ComponentsV2, privateComponentsV2, ephemeral, publicQuiet } from '../responses'
+import { publicComponentsV2, privateComponentsV2, ephemeral, publicQuiet } from '../responses'
 import type { InteractionResponse } from '../types'
 import { loadSystem } from './loader'
 import { DICE_SYSTEMS, systemOf } from './systems'
@@ -97,7 +97,7 @@ export async function runInfo(ctx: InteractionContext): Promise<InteractionRespo
 
 /** `/help`(5.6) */
 export function runDiceHelp(): InteractionResponse {
-  return ComponentsV2([
+  return publicComponentsV2([
     [
       '### ダイスBot',
       '**BCDiceを利用したDiscord用のダイスボットです**',

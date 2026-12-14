@@ -30,7 +30,16 @@ export type Interaction = {
   guild_id?: string
   channel_id?: string
   member?: InteractionMember
-  data?: { name?: string; custom_id?: string; options?: CommandOption[] }
+  data?: {
+    name?: string
+    custom_id?: string
+    options?: CommandOption[]
+    /** ユーザー・チャンネルのオプションで選ばれたものの情報(メンバーのロールを含む) */
+    resolved?: {
+      users?: Record<string, InteractionUser>
+      members?: Record<string, { nick?: string | null; roles: string[] }>
+    }
+  }
 }
 
 export const InteractionType = { Ping: 1, Command: 2, Component: 3, Autocomplete: 4 } as const

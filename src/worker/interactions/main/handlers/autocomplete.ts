@@ -16,7 +16,7 @@ export async function runAutocomplete(ctx: InteractionContext): Promise<Interact
   if (!actor || !focused) return autocompleteChoices([])
 
   if (interaction.data?.name === 'remove' && focused.name === 'session') {
-    const choices = (await removableChoices(deps, actor))
+    const choices = (await removableChoices(deps, actor, interaction.channel_id))
       .map((session) => ({
         id: session.id,
         name: `${session.gameName} ${formatSlashDate(toJstDate(session.startAt))} ${toJstTime(session.startAt)}`,

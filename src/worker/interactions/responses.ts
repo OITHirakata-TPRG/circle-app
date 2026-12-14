@@ -46,8 +46,8 @@ export const autocompleteChoices = (
   choices: { name: string; value: string }[],
 ): InteractionResponse => ({ type: 8, data: { choices: choices.slice(0, 25) } })
 
-/** `/help``: Components V2(Container + Text Display)。 */
-export const ComponentsV2 = (texts: string[]): InteractionResponse => ({
+/** `/help`: 公開の、Components V2(Container + Text Display)。 */
+export const publicComponentsV2 = (texts: string[]): InteractionResponse => ({
   type: 4,
   data: {
     flags: FLAG_COMPONENTS_V2 | FLAG_SUPPRESS_NOTIFICATIONS,

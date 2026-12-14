@@ -53,23 +53,36 @@ export async function pickGame(
 
 export type RemovableChoice = { id: string; gameName: string; startAt: number }
 
-/** `/remove` の候補(今日以降の回で、実行者がGMの卓。管理者はすべて)。最大100件を返す。 */
+/** `/remove` の候補(今日以降の回で、そのスレッドの卓のうち、実行者がGMのもの。管理者はすべて)。最大100件を返す。 */
 export async function removableChoices(
   deps: Deps,
   actor: Pick<DbUser, 'id' | 'isAdmin'>,
+  channelId: string | undefined,
 ): Promise<RemovableChoice[]> {
-  return listRemovableSessions(deps.db, todayJst(deps.now), isAdmin(actor) ? null : actor.id, 100)
+  if (!channelId) return []
+  return listRemovableSessions(
+    deps.db,
+    todayJst(deps.now),
+    isAdmin(actor) ? null : actor.id,
+    channelId,
+    100,
+  )
 }
 
-/** `/remove`: 回のIDから回を取り消す。権限の確認は、`cancelSession` が行う(候補の値は、偽造できるため)。 */
+/**
+ * `/remove`: 回のIDから回を取り消す。実行したスレッドの卓の回だけが対象(他のスレッドの回は、見つからない扱い)。
+ * 権限の確認は、`cancelSession` が行う(候補の値は、偽造できるため)。
+ */
 export async function removeSessionByBot(
   deps: Deps,
   actor: DbUser,
+  channelId: string | undefined,
   sessionId: string,
 ): Promise<{ gameName: string; startAt: number; notice: 'sent' | 'skipped' | 'failed' }> {
   const gameId = await findSessionGameId(deps.db, sessionId)
   if (!gameId) throw errors.notFound()
   const game = await requireGame(deps, gameId)
+  if (!channelId || game.notifyChannelId !== channelId) throw errors.notFound()
   const session = await findSession(deps.db, gameId, sessionId)
   if (!session) throw errors.notFound()
   const { notice } = await cancelSession(deps, actor, gameId, sessionId)

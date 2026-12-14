@@ -3,8 +3,12 @@
 
 const STRING = 3
 const INTEGER = 4
+const USER = 6
 const CHANNEL = 7
 const GUILD_PUBLIC_THREAD = 11
+
+/** `/table` で、メンバーとして指定できる人数(`member1` 〜)。オプションは、1つのコマンドに25個まで */
+export const TABLE_MEMBER_OPTIONS = 5
 
 export const MAIN_COMMANDS = [
   {
@@ -26,6 +30,12 @@ export const MAIN_COMMANDS = [
         description: '通知先のスレッド(省略すると、このチャンネル)',
         channel_types: [GUILD_PUBLIC_THREAD],
       },
+      // 作成した人のほかに、メンバーに入れる人(最大 TABLE_MEMBER_OPTIONS 人)
+      ...Array.from({ length: TABLE_MEMBER_OPTIONS }, (_, index) => ({
+        type: USER,
+        name: `member${index + 1}`,
+        description: 'メンバーに入れる人',
+      })),
     ],
   },
   {

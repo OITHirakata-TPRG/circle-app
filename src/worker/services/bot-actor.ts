@@ -2,7 +2,7 @@
 
 import { findUserByDiscordId, upsertBotUser } from '../db/users'
 import { newId } from '../lib/ids'
-import type { InteractionMember } from '../interactions/types'
+import type { InteractionMember, InteractionUser } from '../interactions/types'
 import type { Deps } from './deps'
 import { displayNameOf, judgeEligibility } from './eligibility'
 import type { DbUser } from './sync-plan'
@@ -47,4 +47,30 @@ export async function resolveActor(
     now,
   })
   return findUserByDiscordId(db, member.user.id)
+}
+
+export type ResolvedUsers = {
+  users?: Record<string, InteractionUser>
+  members?: Record<string, { nick?: string | null; roles: string[] }>
+}
+
+/**
+ * コマンドで指定された人(`resolved` に、ロールが含まれる)を、`users` の行にする。
+ * 利用資格のない人(階級ロールがない、Bot、サーバーのメンバーでない)は、`rejected` に、表示名を入れる。行は作らない。
+ */
+export async function resolveMentionedUsers(
+  deps: Deps,
+  discordIds: string[],
+  resolved: ResolvedUsers | undefined,
+): Promise<{ users: DbUser[]; rejected: string[] }> {
+  const users: DbUser[] = []
+  const rejected: string[] = []
+  for (const discordId of new Set(discordIds)) {
+    const user = resolved?.users?.[discordId]
+    const member = resolved?.members?.[discordId]
+    const found = user && member ? await resolveActor(deps, { user, ...member }) : null
+    if (found) users.push(found)
+    else rejected.push(user ? displayNameOf({ nick: member?.nick, user }) : discordId)
+  }
+  return { users, rejected }
 }

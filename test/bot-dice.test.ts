@@ -145,9 +145,10 @@ describe('/info と /help', () => {
     }
   })
 
-  it('/help は、本人にだけ、対応するシステムを並べる', async () => {
+  it('/help は、公開で、対応するシステムを並べる', async () => {
     const response = await run(command('help'))
-    expect(response.data?.flags).toBe(32768 | 64)
-    expect(texts(response)[0]).toContain('対応するシステム: 通常ダイス、クトゥルフ神話TRPG')
+    expect(response.data?.flags).toBe(32768 | 4096)
+    expect(texts(response)[0]).toContain('**対応するシステム**')
+    expect(texts(response)[0]).toContain('- `通常ダイス`\n- `クトゥルフ神話TRPG`')
   })
 })

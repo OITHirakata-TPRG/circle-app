@@ -1,10 +1,10 @@
 import type { InteractionContext } from '../../context'
-import { ComponentsV2 } from '../../responses'
+import { publicComponentsV2 } from '../../responses'
 import type { InteractionResponse } from '../../types'
 
 /** `/help`(3.6) */
 export function runHelp(ctx: InteractionContext): InteractionResponse {
-  return ComponentsV2([
+  return publicComponentsV2([
     [
       '### 予定管理Bot',
       '**予定管理用のBotです**',

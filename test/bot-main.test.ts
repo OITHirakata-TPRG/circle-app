@@ -170,9 +170,9 @@ describe('共通', () => {
     expect(contentOf(response)).toBe('このサーバーでは使えません')
   })
 
-  it('/help は、Components V2で、本人にだけ返す(サイトのURL入り)', async () => {
+  it('/help は、Components V2で、公開で返す(通知は抑える。サイトのURL入り)', async () => {
     const response = await run(makeDeps(testDiscord().client), interaction(MEMBER, 'help'))
-    expect(response.data?.flags).toBe(32768 | 64)
+    expect(response.data?.flags).toBe(32768 | 4096)
     expect(JSON.stringify(response.data)).toContain('https://example.test')
   })
 })
@@ -184,7 +184,8 @@ describe('/table', () => {
     const response = await run(deps, interaction(GM, 'table', { name: '新しい卓' }))
     expect(response.type).toBe(5) // 処理中
     expect(edits).toHaveLength(1)
-    expect(edits[0]).toContain('卓「新しい卓」を作成しました。通知先: このスレッド。')
+    expect(edits[0]).toContain('卓「新しい卓」を作成しました')
+    expect(edits[0]).toContain(`通知先: <#${THREAD}>`)
     expect(edits[0]).toContain('https://example.test/games/')
 
     const user = await findUserByDiscordId(env.DB, GM!.user.id)
@@ -228,7 +229,7 @@ describe('/add', () => {
     const deps = makeDeps(client)
     const { gameId } = await setup(deps)
     await run(deps, interaction(GM, 'add', args))
-    expect(edits[0]).toMatch(/^予定を確定しました: .*21:00〜 ー 卓A。当日の通知: .*/)
+    expect(edits[0]).toMatch(/^### 予定を確定しました\n.*21:00〜 ー 卓A\n通知時間 : .+/)
     expect(posts).toHaveLength(1)
     expect(posts[0]!.channelId).toBe(THREAD)
     expect(posts[0]!.mentionUserIds).toEqual(expect.arrayContaining([GM!.user.id, MEMBER!.user.id]))
@@ -264,7 +265,7 @@ describe('/add', () => {
     const deps = makeDeps(client)
     const { gameId } = await setup(deps)
     await run(deps, interaction(ADMIN, 'add', args))
-    expect(edits.at(-1)).toMatch(/^予定を確定しました/)
+    expect(edits.at(-1)).toMatch(/^### 予定を確定しました/)
 
     const gm = await userOf(GM!.user.id)
     await createGame(deps, gm, { name: '卓B', notifyChannelId: THREAD })
@@ -286,7 +287,7 @@ describe('/add', () => {
         table: gameId,
       }),
     )
-    expect(edits.at(-1)).toMatch(/^予定を確定しました/)
+    expect(edits.at(-1)).toMatch(/^### 予定を確定しました/)
   })
 
   it('通知の送信に失敗しても、確定はされ、手動での通知を促す', async () => {
@@ -299,7 +300,7 @@ describe('/add', () => {
     await setup(deps)
     await run(deps, interaction(GM, 'add', args))
     expect(edits[0]).toContain(
-      '予定は確定しましたが、通知の送信に失敗しました。手動でお知らせください',
+      '予定は確定しましたが通知の送信に失敗しました\n手動でお知らせください',
     )
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM game_sessions').first<{
       n: number
@@ -348,7 +349,7 @@ describe('/remove', () => {
     expect((await run(deps, focus(ADMIN))).data?.choices).toHaveLength(1)
 
     await run(deps, interaction(GM, 'remove', { session: sessionId }))
-    expect(edits[0]).toMatch(/^予定を取り消しました: .*21:00〜 ー 卓A$/)
+    expect(edits[0]).toMatch(/^### 予定を取り消しました\n.*21:00〜 ー 卓A$/)
     expect(posts).toHaveLength(1)
     expect(posts[0]!.content).toContain('予定取消 ー 卓A')
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM game_sessions').first<{
@@ -378,7 +379,7 @@ describe('/end-table', () => {
     const deps = makeDeps(client)
     const { gameId } = await setup(deps)
     const response = await run(deps, interaction(GM, 'end-table'))
-    expect(contentOf(response)).toContain('卓「卓A」を終了にしました')
+    expect(contentOf(response)).toContain('卓「卓A」を終了卓にしました')
     const game = await env.DB.prepare('SELECT status, ended_at FROM games WHERE id = ?1')
       .bind(gameId)
       .first<{ status: string; ended_at: number }>()
@@ -420,5 +421,116 @@ describe('table のオートコンプリート', () => {
     expect((await run(deps, focus(GM))).data?.choices).toEqual([{ name: '卓A', value: gameId }])
     expect((await run(deps, focus(MEMBER))).data?.choices).toEqual([])
     expect((await run(deps, focus(GM, { channel_id: OTHER_THREAD }))).data?.choices).toEqual([])
+  })
+})
+
+describe('/remove は、そのスレッドの卓だけが対象', () => {
+  async function twoThreads(deps: Deps) {
+    const gm = await userOf(GM!.user.id)
+    const a = await createGame(deps, gm, { name: '卓A', notifyChannelId: THREAD })
+    const b = await createGame(deps, gm, { name: '卓B', notifyChannelId: OTHER_THREAD })
+    const make = async (gameId: string) =>
+      (
+        await createSession(deps, gm, gameId, {
+          date: day3,
+          startTime: '21:00',
+          notice: false,
+        })
+      ).session.id
+    return { sessionA: await make(a.id), sessionB: await make(b.id) }
+  }
+
+  const focus = (channelId: string | undefined) =>
+    interaction(
+      GM,
+      'remove',
+      {},
+      {
+        type: 4,
+        channel_id: channelId,
+        data: { name: 'remove', options: [{ name: 'session', type: 3, value: '', focused: true }] },
+      },
+    )
+
+  it('候補は、実行したスレッドの卓の回だけ。スレッドの外では、空', async () => {
+    const deps = makeDeps(testDiscord().client)
+    const { sessionA, sessionB } = await twoThreads(deps)
+    const here = (await run(deps, focus(THREAD))).data?.choices as { value: string }[]
+    expect(here.map((choice) => choice.value)).toEqual([sessionA])
+    const there = (await run(deps, focus(OTHER_THREAD))).data?.choices as { value: string }[]
+    expect(there.map((choice) => choice.value)).toEqual([sessionB])
+    expect((await run(deps, focus('12345'))).data?.choices).toEqual([])
+    expect((await run(deps, focus(undefined))).data?.choices).toEqual([])
+  })
+
+  it('別のスレッドの回のIDを指定しても、取り消せない(権限があっても)', async () => {
+    const { client, edits } = testDiscord()
+    const deps = makeDeps(client)
+    const { sessionA, sessionB } = await twoThreads(deps)
+    await run(deps, interaction(GM, 'remove', { session: sessionB }))
+    expect(edits[0]).toBe('予定が見つかりませんでした')
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM game_sessions').first<{
+      n: number
+    }>()
+    expect(count?.n).toBe(2)
+    await run(deps, interaction(GM, 'remove', { session: sessionA }))
+    expect(edits[1]).toContain('### 予定を取り消しました')
+  })
+})
+
+describe('/table でメンバーを指定する', () => {
+  /** `resolved` に、指定した人のロール(資格の判定に使う)が入る */
+  function withMembers(
+    members: (typeof MOCK_MEMBERS)[number][],
+    extra: Record<string, string | number> = {},
+  ) {
+    const options: Record<string, string> = {}
+    members.forEach((member, index) => (options[`member${index + 1}`] = member.user.id))
+    const base = interaction(GM, 'table', { name: 'メンバー卓', ...options, ...extra })
+    base.data!.resolved = {
+      users: Object.fromEntries(members.map((member) => [member.user.id, member.user])),
+      members: Object.fromEntries(
+        members.map((member) => [member.user.id, { nick: member.nick, roles: member.roles }]),
+      ),
+    }
+    return base
+  }
+
+  async function memberIdsOfGame() {
+    const { results } = await env.DB.prepare(
+      `SELECT u.discord_id FROM game_members m JOIN users u ON u.id = m.user_id ORDER BY u.discord_id`,
+    ).all<{ discord_id: string }>()
+    return results.map((row) => row.discord_id)
+  }
+
+  it('指定した人が、メンバーに入る(作成した人も入る)。Webに行がない人は、作られる', async () => {
+    const { client, edits } = testDiscord()
+    const deps = makeDeps(client)
+    await run(deps, withMembers([MEMBER!, ADMIN!]))
+    expect(edits[0]).toContain('卓「メンバー卓」を作成しました')
+    expect(edits[0]).toContain(`メンバー: <@${MEMBER!.user.id}> <@${ADMIN!.user.id}>`)
+    expect(await memberIdsOfGame()).toEqual(
+      [GM!, MEMBER!, ADMIN!].map((member) => member.user.id).sort(),
+    )
+    expect(await findUserByDiscordId(env.DB, MEMBER!.user.id)).not.toBeNull()
+  })
+
+  it('自分や重複を指定しても、1回だけ入る', async () => {
+    const { client } = testDiscord()
+    const deps = makeDeps(client)
+    await run(deps, withMembers([GM!, MEMBER!, MEMBER!]))
+    expect(await memberIdsOfGame()).toEqual([GM!, MEMBER!].map((member) => member.user.id).sort())
+  })
+
+  it('資格のない人(階級なし・Bot)が含まれていたら、卓は作らず、名前を知らせる', async () => {
+    const { client, edits } = testDiscord()
+    const deps = makeDeps(client)
+    const bot = MOCK_MEMBERS[5]!
+    await run(deps, withMembers([MEMBER!, NO_RANK!, bot]))
+    expect(edits[0]).toContain('メンバーに入れられない人がいます')
+    expect(edits[0]).toContain('階級なしさん')
+    expect(edits[0]).toContain('卓は作成していません')
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>()
+    expect(count?.n).toBe(0)
   })
 })
