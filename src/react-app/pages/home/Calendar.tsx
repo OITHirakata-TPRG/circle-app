@@ -122,7 +122,7 @@ export function Calendar() {
       )}
 
       <div
-        className={`grid grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
+        className={`grid grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t ${FRAME} bg-surface dark:bg-[#202020] ${ready ? '' : 'opacity-60'}`}
       >
         {WEEKDAYS.map((day, index) => (
           <div

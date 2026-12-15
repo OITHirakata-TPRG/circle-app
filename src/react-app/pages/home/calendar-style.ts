@@ -12,7 +12,7 @@ export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
  * 枠線(日ごとの枠)は、はっきりした灰色にして、日付と昼・夜の細い区切りと、見分けられるようにする。
  * 色は必ず指定する(指定がないと、文字色(土日の赤・青)が、枠線に移る)。
  */
-export const FRAME = 'border-neutral-500 dark:border-neutral-400'
+export const FRAME = 'border-frame'
 
 const RED = 'text-red-700 dark:text-red-400'
 const BLUE = 'text-blue-700 dark:text-blue-400'
