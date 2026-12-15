@@ -586,7 +586,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
 | ⑤ Bot | 8章 `/interactions/*`(パネルのボタンの処理を含む) |
 | ⑥ 管理画面 | 7.1・7.3・7.4、7.6 ロール付与パネルの管理、Node.jsのEOLの警告・停止 |
-| ⑦ ID/Pass認証 【将来】 | 3章に、ID/Passのログインを追加 |
+| ⑦ UIの改善 | なし |
+| ⑧ ID/Pass認証 【将来】 | 3章に、ID/Passのログインを追加 |
 
 ### ファイルとの対応(`06-internals.md` の構成と合わせる)
 | ファイル | 内容 |
