@@ -1,7 +1,10 @@
 import { bodyLimit } from 'hono/body-limit'
 import { loadEnv } from '../env'
 import { AppError, errors } from '../lib/errors'
+import { log } from '../lib/log'
 import { createDeps } from '../services/deps'
+import { getNodeEolStatus, isStopped } from '../services/node-eol'
+import { nowSeconds } from '../lib/clock'
 import { factory } from './context'
 
 /** `/api/*` の全応答に付けるヘッダー(docs/06-internals.md の12.1)。画面(静的ファイル)は `public/_headers`。 */
@@ -15,6 +18,19 @@ export const apiHeaders = factory.createMiddleware(async (c, next) => {
 /** サービスに渡すもの(設定、DB、Discord、現在時刻)を、リクエストごとに作る。 */
 export const withDeps = factory.createMiddleware(async (c, next) => {
   c.set('deps', await createDeps(c.env))
+  await next()
+})
+
+/**
+ * Node.jsのサポート期限(EOL)の翌日から、サイトの機能を止める(docs/06-internals.md の3.5)。
+ * `/api/*` と `/interactions/*` が対象。`NODE_EOL_ENFORCE=off`(非常用)なら、止めない。
+ */
+export const nodeEolGate = factory.createMiddleware(async (c, next) => {
+  const config = loadEnv(c.env)
+  if (isStopped(getNodeEolStatus({ now: nowSeconds(c.env), config }))) {
+    log('node.eol.stopped')
+    throw errors.serviceUnavailable()
+  }
   await next()
 })
 

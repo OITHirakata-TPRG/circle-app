@@ -16,14 +16,6 @@ type Props = {
   excludeIds?: string[]
 }
 
-const suffix = (user: UserSummary) =>
-  [
-    user.rankLevel !== null ? `階級${user.rankLevel}` : null,
-    user.term !== null ? `${user.term}期` : null,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
 /**
  * ユーザー選択(docs/02-ui.md の5章)。在籍中の全員(数KB)を、開いたときに1回だけ取得し、ブラウザの中で絞り込む。
  * 選択済みは、チップで表示し、×で外せる。
@@ -141,7 +133,6 @@ export function UserPicker({
                   >
                     <Avatar user={user} size={24} />
                     <span>{user.displayName}</span>
-                    <span className="text-sm text-muted">{suffix(user)}</span>
                   </button>
                 </li>
               ))}

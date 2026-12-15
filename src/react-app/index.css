@@ -38,6 +38,7 @@
   --color-accent: var(--color-accent);
   --color-on-accent: var(--color-accent-text);
   --color-danger: var(--color-danger);
+  --color-warn-bg: var(--color-warn-bg);
   /* システムフォント(外部フォントは使わない)。日本語のフォールバックを含める */
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',

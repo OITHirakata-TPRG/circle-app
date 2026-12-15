@@ -90,7 +90,7 @@ pnpm add -D tailwindcss @tailwindcss/vite vitest @cloudflare/vitest-plugin prett
   | `lint` | そのまま使う。Prettierとの競合は、`eslint-config-prettier` で防ぐ |
 - ESLint、Prettier、Vitest、`.github/workflows/ci.yml`(12章)を整える。
 
-**8. D1を作る**: `wrangler d1 create` で、**開発用と本番用の2つ**を作り、`wrangler.jsonc` の `database_id` に設定する(`database_id` は、秘密ではない)。最初のマイグレーションは、`migrations/0001_init.sql`(`03-data.md` の5章)。
+**8. D1を作る**: `wrangler.jsonc` の `d1_databases` には、**`database_id` を書かない**(`binding` と `database_name` だけ)。**最初のデプロイのときに、Cloudflareが、D1を自動で作って割り当てる**(自動プロビジョニング。Workerの名前が、リソース名の接頭辞になる)。開発用と本番用で、別々に作られる。デプロイの手順は、10章(開発用)と11章(本番)。最初のマイグレーションは、`migrations/0001_init.sql`(`03-data.md` の5章)。
 
 **9. 型を生成して、動かす**: `pnpm types`、`pnpm check`、`pnpm dev`。テンプレートのサンプルの画面と `/api/` は、最初の実装(ログイン)で、置き換える。
 
@@ -115,7 +115,7 @@ pnpm dev                            # http://localhost:5173
 | スクリプト | 内容 |
 |---|---|
 | `dev` | 開発サーバー(画面とWorkerを、同時に動かす) |
-| `build` | 型チェックと、ビルド |
+| `build` | Node.jsのEOLの日付の取得(`scripts/node-eol.ts`。失敗してもビルドは止めない。06の3.5)、型チェック、ビルド |
 | `check` | `typecheck`、`lint`、`format:check`、`test`、`verify:build` を、まとめて実行(CIでも使う) |
 | `verify:build` | `build` のあとに `scripts/verify-build.ts` を実行し、**本番のビルドに、開発用の機能が含まれていないこと**を確かめる(4.4)。`check` の中でビルドも行うので、Workers Buildsのビルドコマンド(11.5)では、ビルドが2回走る(数秒) |
 | `build:verify` | `build` のあとに `wrangler deploy --dry-run` を実行し、バインディングと設定を確認する(12章の「`build` のあとの確認」) |
@@ -270,7 +270,9 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 
 ## 10. 開発用のWorker
 - `wrangler.jsonc` の `--env dev` で、**別のWorker名・別のD1**にする。
-- 手順: `wrangler d1 create`(開発用のD1)→ `wrangler.jsonc` の `env.dev` に、バインディングを設定 → `pnpm db:migrate:dev` → 変数・シークレットを、ダッシュボードか `wrangler secret put --env dev` で設定 → `pnpm deploy:dev`。
+- 手順: `pnpm deploy:dev` でデプロイ(`database_id` が未設定なら、**D1が自動で作られて割り当てられる**) → `pnpm db:migrate:dev` でマイグレーションを適用 → 変数・シークレットを、ダッシュボードで設定。
+- **ローカルから `wrangler deploy` したときは、作られたD1のIDが、`wrangler.jsonc` に書き戻される**。この変更は、**コミットしない**(`git restore wrangler.jsonc` で戻す)。ID自体は秘密ではないが、リポジトリは、IDなしで統一する。
+- Workers Builds(自動デプロイ)でデプロイしたときは、IDは、リポジトリに書き戻されない。IDは、Cloudflareのダッシュボードで確認する。
 - 無料枠の制限は、本番のアカウントとは**別に数えられる**(各自のアカウントなので)。
 
 ---
@@ -297,7 +299,7 @@ flowchart TD
 ### 11.3 初回のデプロイのチェックリスト
 - [ ] 変数とシークレットを、ダッシュボードに設定した(`06-internals.md` の3.2)。**デプロイの直後に、変数が残っているかを確認する**(`keep_vars: true`)。
 - [ ] `wrangler.jsonc`: `preview_urls: false`、`observability.enabled: true`、`run_worker_first`、Cron(`0 * * * *`、`0 18 * * *`)、`ratelimits`、D1のバインディング。
-- [ ] 本番のD1を作り、`pnpm db:migrate:prod` を適用した。
+- [ ] 本番のD1が、デプロイで自動的に作られたことを確認し、`pnpm db:migrate:prod` を適用した。
 - [ ] Discord(本番のアプリケーション): 「Interactions Endpoint URL」(`/interactions/main`、`/interactions/roles`、`/interactions/dice`)を設定した。予定管理Botの「Server Members Intent」を有効にした。OAuth2のリダイレクトURLに、本番のURLを登録した。
 - [ ] ロール階層を設定した(管理者ロール > ロール付与Botのロール > 階級・期のロール)。
 - [ ] `TARGET=prod pnpm commands:register` で、コマンドを登録した。

@@ -272,7 +272,7 @@ updates:
 
 1. **新しいサーバーの準備**: 階級ロール(4つ)、期のロール、管理者ロール、フォーラムとタグ、管理用チャンネルを作る。Botを招待し、権限とロール階層を設定する(**`05-bots.md` の7章**)。
 2. **Botの設定**: 予定管理Botの**Server Members Intent**を有効にする。BotのWebとの通信を行えるようにする(**`05-bots.md` の9章**)。コマンドの権限(連携)を、階級ロールだけにする。
-3. **新しいD1を作る**: `wrangler d1 create` で、新しいデータベースを作り、`wrangler.jsonc` の `database_id` を差し替えて、マイグレーションを適用する(`pnpm db:migrate:prod`)。**古いD1は、念のため、バックアップを取ってから、使わなくする**(必要なら、削除する)。
+3. **新しいD1を作る**: 新しいデータベースを、Cloudflareのダッシュボードか `wrangler d1 create` で作り、Workerに割り当てて、マイグレーションを適用する(`pnpm db:migrate:prod`)。`wrangler.jsonc` には `database_id` を書かない運用なので、**割り当ての方法(ダッシュボードでのバインディングの変更、または、一時的に `database_id` を書いてデプロイ)は、実施時に、公式のドキュメントで確認する**。**古いD1は、念のため、バックアップを取ってから、使わなくする**(必要なら、削除する)。
 4. **変数の更新**: `DISCORD_GUILD_ID`、`FORUM_CHANNEL_ID`、`FORUM_TAG_IDS`、`ADMIN_ROLE_ID`、`RANK_ROLE_MAP`、`TERM_ROLE_*`、`ADMIN_CHANNEL_ID`(2章)。
 5. **デプロイとコマンドの登録**: デプロイして、`TARGET=prod pnpm commands:register` を実行する。
 6. **動作の確認**: ログイン、手動同期(ドライラン)、卓の作成と通知先の設定、Botのコマンド、ロール付与パネル。

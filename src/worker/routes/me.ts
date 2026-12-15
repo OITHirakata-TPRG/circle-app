@@ -1,48 +1,29 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { NOTE_MAX_LENGTH, noteLength } from '../../shared/schedule'
-import { isValidDate } from '../../shared/time'
 import type { MeResponse } from '../../shared/types'
 import { validated } from '../lib/validate'
+import { date, scheduleQuery, schedulePatch } from './schedule-schema'
 import type { AppEnv } from '../middleware/context'
 import { requireUser } from '../middleware/auth'
 import { withDeps } from '../middleware/base'
 import { limitByUser } from '../middleware/rate-limit'
+import { adminAlertOf, getNodeEolStatus } from '../services/node-eol'
 import { isAdmin } from '../services/permissions'
 import { getMySchedule, patchMySchedule } from '../services/schedules'
 import { toUserSummary } from '../services/user-summary'
 
-const date = z.string().refine(isValidDate)
-const status = z.enum(['ok', 'ng']).nullable()
-// メモ: 前後の空白を除き、空文字は null。50文字まで(SQLiteの length と同じく、コードポイントで数える)
-const note = z
-  .string()
-  .transform((value) => value.trim())
-  .refine((value) => noteLength(value) <= NOTE_MAX_LENGTH)
-  .transform((value) => (value === '' ? null : value))
-  .nullable()
-
-const scheduleQuery = z.object({ from: date, to: date }).strict()
-const schedulePatch = z
-  .object({
-    dayStatus: status.optional(),
-    dayNote: note.optional(),
-    nightStatus: status.optional(),
-    nightNote: note.optional(),
-  })
-  .strict()
-  .refine((value) => Object.keys(value).length > 0)
-
 export const meRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, limitByUser)
 
-  // 3.4: 自分の情報。`adminAlert`(Node.jsのEOLの警告)は、EOLの仕組みを入れる段階で埋める
+  // 3.4: 自分の情報。`adminAlert`(Node.jsのEOLの警告)は、管理者にだけ入る
   .get('/', (c) => {
-    const { config } = c.get('deps')
+    const deps = c.get('deps')
+    const { config } = deps
+    const admin = isAdmin(c.get('user'))
     const body: MeResponse = {
       user: toUserSummary(c.get('user')),
-      isAdmin: isAdmin(c.get('user')),
-      adminAlert: null,
+      isAdmin: admin,
+      adminAlert: admin ? adminAlertOf(getNodeEolStatus(deps)) : null,
       config: {
         termPrefix: config.termPrefix,
         termSuffix: config.termSuffix,

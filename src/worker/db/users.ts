@@ -2,7 +2,7 @@
 
 import type { DbUser, EligibleMember } from '../services/sync-plan'
 
-type UserRow = {
+export type UserRow = {
   id: string
   discord_id: string
   display_name: string
@@ -15,7 +15,7 @@ type UserRow = {
 
 const COLUMNS = 'id, discord_id, display_name, avatar, rank_level, term, is_admin, left_at'
 
-function toDbUser(row: UserRow): DbUser {
+export function toDbUser(row: UserRow): DbUser {
   return {
     id: row.id,
     discordId: row.discord_id,

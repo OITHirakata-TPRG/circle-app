@@ -22,9 +22,7 @@
   },
   // CronはUTC: 毎時(通知)/ 毎日3:00 JST(同期・削除)
   "triggers": { "crons": ["0 * * * *", "0 18 * * *"] },
-  "d1_databases": [
-    { "binding": "DB", "database_name": "circle-app-db", "database_id": "local-id" },
-  ],
+  "d1_databases": [{ "binding": "DB", "database_name": "circle-app-db" }],
   // 緩いフィルタ(docs/06-internals.md の12.5)。namespace_id は、バインディングごとに別の整数
   "ratelimits": [
     {
@@ -51,9 +49,7 @@
   "env": {
     "dev": {
       "name": "circle-app-dev",
-      "d1_databases": [
-        { "binding": "DB", "database_name": "circle-app-db-dev", "database_id": "local-dev-id" },
-      ],
+      "d1_databases": [{ "binding": "DB", "database_name": "circle-app-db-dev" }],
       "ratelimits": [
         {
           "name": "AUTH_LIMITER",

@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { DiscordError } from './discord/types'
 import { AppError } from './lib/errors'
 import { log } from './lib/log'
-import { apiHeaders, countryGate, limitBody, originCheck } from './middleware/base'
+import { apiHeaders, countryGate, limitBody, nodeEolGate, originCheck } from './middleware/base'
 import type { AppEnv } from './middleware/context'
 import { authRoutes } from './routes/auth'
 import { calendarRoutes } from './routes/calendar'
@@ -14,7 +14,9 @@ import { interactionRoutes } from './routes/interactions'
 import { meRoutes } from './routes/me'
 import { userRoutes } from './routes/users'
 
-const errorBody = (code: string, message: string) => ({ error: { code, message } })
+const errorBody = (code: string, message: string, reason?: string) => ({
+  error: reason ? { code, message, reason } : { code, message },
+})
 
 // 型を、画面と共有するため、`.route()` を、つなげて書く(`AppType`)
 const routes = new Hono<AppEnv>()
@@ -31,12 +33,13 @@ const routes = new Hono<AppEnv>()
 const devRoutes = import.meta.env.DEV ? (await import('./dev/routes')).devRoutes : undefined
 
 const app = new Hono<AppEnv>()
-  .use('/api/*', apiHeaders, countryGate, originCheck, limitBody)
+  .use('/api/*', apiHeaders, nodeEolGate, countryGate, originCheck, limitBody)
   .route('/', routes)
 
 if (devRoutes) app.route('/api/dev', devRoutes)
 
 // DiscordのInteractions(署名の検証が、認証の代わり。`/api/*` のミドルウェアは通らない)
+app.use('/interactions/*', nodeEolGate)
 app.route('/interactions', interactionRoutes)
 
 // 未知の `/api/*` は、JSONの404
@@ -44,7 +47,7 @@ app
   .all('/api/*', (c) => c.json(errorBody('not_found', '見つかりませんでした'), 404))
   .onError((error, c) => {
     if (error instanceof AppError) {
-      return c.json(errorBody(error.code, error.message), error.status, error.headers)
+      return c.json(errorBody(error.code, error.message, error.reason), error.status, error.headers)
     }
     // Discordの失敗は、利用者には `discord_error`(502)として見せる。理由コードは、ログにだけ残す
     if (error instanceof DiscordError) {

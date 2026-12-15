@@ -25,6 +25,8 @@ const schema = z.object({
   DISCORD_BOT_TOKEN_ROLES: z.string().min(1).optional(),
   DISCORD_GUILD_ID: z.string().regex(/^\d+$/),
   DISCORD_APP_ID_MAIN: z.string().regex(/^\d+$/),
+  // ロール付与Botのアプリ ID(= Botのユーザー ID)。パネルで選べるロールを、Botのロールより下に絞るのに使う。未設定なら、絞らない
+  DISCORD_APP_ID_ROLES: z.string().regex(/^\d+$/).optional(),
   // Interactionsの署名の検証用(公開鍵。秘密ではない)。Botごと。使うBotの分だけ設定する
   DISCORD_PUBLIC_KEY_MAIN: z
     .string()
@@ -47,6 +49,8 @@ const schema = z.object({
   TERM_ROLE_SUFFIX: z.string().default('期'),
   TERM_ROLE_MAP: jsonString(z.record(z.string(), z.number().int().min(1))).optional(),
   ALLOWED_COUNTRIES: jsonString(z.array(z.string())).optional(),
+  // `off` にすると、Node.jsの期限後の停止を行わない(非常用)
+  NODE_EOL_ENFORCE: z.string().optional(),
   DEV_LOGIN: z.string().optional(),
   DEV_NOW: z.string().optional(),
   DISCORD_MOCK: z.string().optional(),
@@ -55,6 +59,7 @@ const schema = z.object({
 export type AppConfig = {
   guildId: string
   appIdMain: string
+  appIdRoles?: string | undefined
   /** Botごとの公開鍵(署名の検証用)。未設定なら、そのBotのInteractionsは受けない */
   publicKeys: { main?: string; roles?: string; dice?: string }
   clientSecret: string
@@ -71,6 +76,8 @@ export type AppConfig = {
   termSuffix: string
   termRoleMap: Record<string, number> | undefined
   allowedCountries: string[]
+  /** Node.jsの期限の翌日からの停止が有効か(`NODE_EOL_ENFORCE=off` のときだけ false) */
+  nodeEolEnforce: boolean
   /** 開発用のビルドで、`DEV_LOGIN=1` のときだけ true */
   devLogin: boolean
   devNow: string | undefined
@@ -111,6 +118,7 @@ export function loadEnv(env: Env): AppConfig {
   const config: AppConfig = {
     guildId: value.DISCORD_GUILD_ID,
     appIdMain: value.DISCORD_APP_ID_MAIN,
+    appIdRoles: value.DISCORD_APP_ID_ROLES,
     publicKeys: {
       main: value.DISCORD_PUBLIC_KEY_MAIN,
       roles: value.DISCORD_PUBLIC_KEY_ROLES,
@@ -128,6 +136,7 @@ export function loadEnv(env: Env): AppConfig {
     termSuffix: value.TERM_ROLE_SUFFIX,
     termRoleMap: value.TERM_ROLE_MAP,
     allowedCountries: value.ALLOWED_COUNTRIES ?? [],
+    nodeEolEnforce: value.NODE_EOL_ENFORCE?.trim().toLowerCase() !== 'off',
     devLogin: import.meta.env.DEV && value.DEV_LOGIN === '1',
     devNow: import.meta.env.DEV ? value.DEV_NOW : undefined,
     discordMock: import.meta.env.DEV && value.DISCORD_MOCK === '1',

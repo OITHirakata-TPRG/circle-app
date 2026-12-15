@@ -15,6 +15,7 @@ import {
   MAX_ATTEMPTS,
   recordNotifyFailed,
   recordNotifySent,
+  dismissNotify,
 } from '../db/notify'
 import { listMembers, type GameRow } from '../db/games'
 import { DiscordError } from '../discord/types'
@@ -142,6 +143,25 @@ export async function resendNotify(deps: Deps, user: DbUser, sessionId: string):
   await recordNotifySent(deps.db, sessionId, deps.now)
   await recordWebAudit(deps, user, {
     action: 'session.notify.resend',
+    targetType: 'session',
+    targetId: sessionId,
+    detail: { gameName: session.gameName, startAt: session.startAt },
+    byAdmin: true,
+  })
+}
+
+/** 失敗した通知を、一覧から削除する(その回は、当日通知なしになる)。通知は送らない。 */
+export async function dismissNotifyFailure(
+  deps: Deps,
+  user: DbUser,
+  sessionId: string,
+): Promise<void> {
+  await authorizeAdmin(deps, user)
+  const session = await findSessionForNotify(deps.db, sessionId)
+  if (!session) throw errors.notFound()
+  if (!(await dismissNotify(deps.db, sessionId))) throw errors.noticeDisabled()
+  await recordWebAudit(deps, user, {
+    action: 'session.notify.dismiss',
     targetType: 'session',
     targetId: sessionId,
     detail: { gameName: session.gameName, startAt: session.startAt },

@@ -99,3 +99,16 @@ export async function recordNotifyFailed(
     .first<{ notify_attempts: number }>()
   return row?.notify_attempts ?? 0
 }
+
+/** 失敗した通知を、一覧から外す(当日通知なしにする)。対象の失敗が見つかれば true。 */
+export async function dismissNotify(db: D1Database, sessionId: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `UPDATE game_sessions SET notify_at = NULL, notify_error = NULL, notify_attempts = 0
+       WHERE id = ?1 AND notified_at IS NULL AND notify_at IS NOT NULL
+       RETURNING id`,
+    )
+    .bind(sessionId)
+    .first()
+  return row !== null
+}
