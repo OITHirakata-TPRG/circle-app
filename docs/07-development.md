@@ -270,7 +270,7 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 
 ## 10. 開発用のWorker
 - `wrangler.jsonc` の `--env dev` で、**別のWorker名・別のD1**にする。
-- 手順: `wrangler d1 create`(開発用のD1)→ `wrangler.jsonc` の `env.dev` に、バインディングを設定 → `pnpm db:migrate:dev` → 変数・シークレットを、ダッシュボードか `wrangler secret put --env dev` で設定 → `pnpm deploy:dev`。
+- 手順:  `pnpm deploy:dev`でデプロイ(その際、`wrangler.jsonc`に`database_id`が挿入されるのでコミットしないように注意)  →  `pnpm db:migrate:dev`でDBの設定 → 変数・シークレットを、ダッシュボードで設定。
 - 無料枠の制限は、本番のアカウントとは**別に数えられる**(各自のアカウントなので)。
 
 ---

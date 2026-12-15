@@ -302,7 +302,7 @@ function Editor({ initial, options }: { initial: RolePanelDetail | null; options
                 />
               </label>
               <label className="block">
-                絵文字
+                絵文字の利用
                 <select
                   value={item.emojiId}
                   onChange={(e) => {
@@ -330,7 +330,15 @@ function Editor({ initial, options }: { initial: RolePanelDetail | null; options
               </label>
               {!item.emojiId && (
                 <label className="block">
-                  Unicodeの絵文字(例: 🎲)
+                  Unicodeの絵文字(例: 🎲) : 絵文字の取得は
+                  <a
+                    className="text-blue-500 hover:underline"
+                    href="https://emojipedia.org/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    こちら
+                  </a>
                   <input
                     value={item.emojiName}
                     maxLength={16}
