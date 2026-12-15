@@ -1,93 +1,75 @@
-# React + Vite + Hono + Cloudflare Workers
+# circle-app(予定管理システム)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/vite-react-template)
+Discordサーバー(TRPGのコミュニティ)の予定を管理するWebサイトです。
 
-> [!NOTE]
-> This template is no longer maintained. For new projects, use [`react-starter-template`](https://github.com/cloudflare/templates/tree/main/react-starter-template) instead.
+- Discordでログインし、自分の空いている日(昼・夜)を入力する
+- 卓(グループ)ごとに、メンバー全員の空き状況を見て、日程を決める(決めた予定は「回」として登録する)
+- 登録した予定は、卓のDiscordスレッドに通知される
+- Discordのコマンド(`/table`、`/add` など)でも、予定の確認や登録ができる(ロール付与とダイスのBotもある)
+- 管理者は、管理画面で、メンバーの同期や操作ログを扱う
 
-This template provides a minimal setup for building a React application with TypeScript and Vite, designed to run on Cloudflare Workers. It features hot module replacement, ESLint integration, and the flexibility of Workers deployments.
+規模は、利用者が約50〜75人で、**Cloudflareの無料枠だけ**で動くように作っています。
 
-![React + TypeScript + Vite + Cloudflare Workers](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/fc7b4b62-442b-4769-641b-ad4422d74300/public)
+## 技術構成
 
-<!-- dash-content-start -->
+| 領域 | 採用 |
+|---|---|
+| 実行環境 | Cloudflare Workers(画面の静的ファイルも同じWorker) |
+| データベース | Cloudflare D1(SQLite) |
+| サーバー | Hono + TypeScript |
+| 画面 | React + React Router + Vite + Tailwind CSS |
+| ログイン / Bot | Discord OAuth2 / HTTP Interactions(3つ)、ダイスは BCDice |
+| 定期処理 | Cron(同期、通知) |
 
-🚀 Supercharge your web development with this powerful stack:
+## 始め方
 
-- [**React**](https://react.dev/) - A modern UI library for building interactive interfaces
-- [**Vite**](https://vite.dev/) - Lightning-fast build tooling and development server
-- [**Hono**](https://hono.dev/) - Ultralight, modern backend framework
-- [**Cloudflare Workers**](https://developers.cloudflare.com/workers/) - Edge computing platform for global deployment
-
-### ✨ Key Features
-
-- 🔥 Hot Module Replacement (HMR) for rapid development
-- 📦 TypeScript support out of the box
-- 🛠️ ESLint configuration included
-- ⚡ Zero-config deployment to Cloudflare's global network
-- 🎯 API routes with Hono's elegant routing
-- 🔄 Full-stack development setup
-- 🔎 Built-in Observability to monitor your Worker
-
-Get started in minutes with local development or deploy directly via the Cloudflare dashboard. Perfect for building modern, performant web applications at the edge.
-
-<!-- dash-content-end -->
-
-## Getting Started
-
-To start a new project with this template, run:
+必要なもの: Node.js 26(`.node-version`)、pnpm(`package.json` の `packageManager`)、Git。
 
 ```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/vite-react-template
+git clone <このリポジトリのURL> circle-app && cd circle-app
+pnpm install
+cp .dev.vars.example .dev.vars   # 開発用ログインとDiscordのモックが有効な状態
+pnpm db:migrate:local            # ローカルのD1に、テーブルを作る
+pnpm db:seed:local               # 初期データを入れる
+pnpm dev                         # http://localhost:5173
 ```
 
-A live deployment of this template is available at:
-[https://react-vite-template.templates.workers.dev](https://react-vite-template.templates.workers.dev)
+**開発用ログイン**と**Discordのモック**があるので、Cloudflareのアカウントや、Discordのアプリがなくても、画面を触れます(`docs/07-development.md` の4章)。
 
-## Development
+### Dev Containerで開く
 
-Install dependencies:
+VS Codeの「Dev Containers」拡張で、フォルダを開き直して「コンテナーで再度開く」を選ぶと、上の手順が自動で行われます。そのあと、`pnpm dev` を実行してください。Windowsでは、「Clone Repository in Container Volume」を使うと、速く動きます(`docs/07-development.md` の14章)。
 
-```bash
-npm install
-```
+## よく使うコマンド
 
-Start the development server with:
+| コマンド | 内容 |
+|---|---|
+| `pnpm dev` | 開発サーバー(画面とWorkerを同時に動かす) |
+| `pnpm check` | 型チェック、lint、整形の確認、テスト、ビルドの検査(CIと同じ) |
+| `pnpm test` | テスト |
+| `pnpm db:migrate:local` / `pnpm db:seed:local` | ローカルのD1の準備 |
 
-```bash
-npm run dev
-```
+ほかのスクリプトと、デプロイの手順は、`docs/07-development.md` にあります。
 
-Your application will be available at [http://localhost:5173](http://localhost:5173).
+## 文書
 
-## Production
+仕様は `docs/` が正です。最初に、`docs/00-introduction.md` を読んでください。
 
-Build your project for production:
+| 読む人 | 順序 |
+|---|---|
+| 利用者・管理者 | `01-functional.md` → `08-operations.md` |
+| 実装を始める人 | `00` → `01` → `02` → `03` → `04` → `05` → `06` → `07`(必要に応じて `09`) |
+| 保守を引き継ぐ人 | `00` → `08` → `07` → `09` |
 
-```bash
-npm run build
-```
+AIコーディングツールへの指示は、`AGENTS.md` にあります。
 
-Preview your build locally:
+## 開発への参加
 
-```bash
-npm run preview
-```
+- 作業のブランチは、`develop` から `種類/名前`(例: `feature/add-end-table-command`)で作り、**`develop` へのPR**で入れます。`main` はリリース用です。
+- PRの前に、`pnpm check` を通してください。仕様を変えるときは、同じPRで `docs/` も更新します。
+- **秘密情報・ID・トークンは、コミットしない**でください(設定は、Cloudflareのダッシュボードで管理します)。
+- 詳しくは、`docs/07-development.md` の6章です。
 
-Deploy your project to Cloudflare Workers:
+## ライセンス
 
-```bash
-npm run build && npm run deploy
-```
-
-Monitor your workers:
-
-```bash
-npx wrangler tail
-```
-
-## Additional Resources
-
-- [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
-- [Vite Documentation](https://vitejs.dev/guide/)
-- [React Documentation](https://reactjs.org/)
-- [Hono Documentation](https://hono.dev/)
+[LICENSE](./LICENSE) を参照してください。

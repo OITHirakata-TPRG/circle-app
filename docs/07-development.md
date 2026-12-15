@@ -19,7 +19,7 @@
 | **Linux / WSL2 + VS Code** | **標準**(作者と同じ環境) |
 | Windowsネイティブ + VS Code | 標準ではない。サブ機での動作確認は可。CIにWindowsのジョブは作らない |
 | macOS | 動く想定(未検証) |
-| Dev Container | 【将来】保守を引き継ぐときのため(14章) |
+| Dev Container | 対応(`.devcontainer/`。14章)。保守を引き継ぐ人向け |
 
 - WSL2で開発するときは、**リポジトリを、WSL側のファイルシステム(`~/` の下)に置く**。Windows側(`/mnt/c/` の下)に置くと、動作が遅くなったり、ファイルの変更が検知されなかったりする。VS Codeは、「Remote - WSL」で開く。
 - 行き来する場合(LinuxとWindowsのサブ機)のために、次のルール(5章)だけは、守る。
@@ -362,12 +362,15 @@ Cloudflareの、**Gitと連携したビルド・デプロイの機能**を使う
 
 ---
 
-## 14. Dev Container 【将来】
-保守を引き継ぐ初心者が、**「コンテナで開く → `pnpm dev`」だけ**で動かせるようにするためのもの(開発用ログインと、初期データがあるので、CloudflareやDiscordの設定は要らない)。引き継ぎの時期に、`.devcontainer/devcontainer.json` を追加する。
+## 14. Dev Container
+保守を引き継ぐ初心者が、**「コンテナで開く → `pnpm dev`」だけ**で動かせるようにするためのもの(開発用ログインと、初期データがあるので、CloudflareやDiscordの設定は要らない)。設定は、`.devcontainer/devcontainer.json`。
 
-- 内容: Node.js LTSのイメージ、`pnpm` の導入、`postCreateCommand` で `pnpm install` と、`.dev.vars.example` から `.dev.vars` の作成、ポート `5173` の転送、VS Codeの拡張(5章・6章のもの)。
+- 内容: Node.js LTSのイメージ(`mcr.microsoft.com/devcontainers/typescript-node:26-trixie`。メジャーは `.node-version` と合わせる)、`postCreateCommand` で、`pnpm` の導入、`pnpm install`、`.dev.vars.example` から `.dev.vars` の作成(すでにあれば、上書きしない)、`db:migrate:local`、`db:seed:local`。ポート `5173` の転送、VS Codeの拡張(2章のもの)。
+- **Node.js 25以降は、corepackが同梱されない**ので、pnpmは `npm install -g pnpm` で入れる。使うバージョンは、`package.json` の `packageManager` に従って、pnpmが切り替える。
+- Node.jsのメジャーを更新するとき(`08-operations.md` の8.3)は、`.node-version` と、このイメージのタグも、そろえる。
 - Windowsでは、Docker Desktop(WSL2バックエンド)と、VS CodeのDev Containers拡張が必要(Docker Desktopのライセンスの条件は、利用者の規模によって異なるので、確認する)。
 - **WindowsのフォルダをそのままマウントするとI/Oが遅い**ので、「Clone Repository in Container Volume」を使う。
+- 作者の標準の環境は、WSL2(1章)。コンテナは、標準ではなく、引き継ぐ人のための選択肢。
 
 ---
 
