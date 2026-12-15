@@ -109,6 +109,8 @@ pnpm dev                            # http://localhost:5173
 
 - Discordのアプリを作らなくても、**開発用ログイン**(4章)で、画面を触れる。
 - pnpm 10以降は、依存パッケージのインストール後のスクリプトが、既定で実行されない。`esbuild` や `workerd` の準備が止まったら、`pnpm approve-builds` で許可する。
+- **ログインで「no such table」になるとき**(`pnpm dev` のコンソールに、`auth.fail` の `unknown`、または `D1_ERROR`): ローカルのD1に、テーブルがない。`wrangler.jsonc` の `database_id` を変えると(外すと)、ローカルのD1が、別の(空の)ものになる。`pnpm db:migrate:local` を実行する。
+- 開発用ログインの失敗の理由は、`pnpm dev` のコンソールに、`auth.fail` として出る(`no_rank_role` は、「階級なしさん」の、正しい動き)。
 - ローカルのD1の状態は、`.wrangler/state/`(Git管理外)に保存される。初期化したいときは、このフォルダを削除して、`db:migrate:local` と `db:seed:local` をやり直す。
 
 ### 3.2 スクリプトの一覧
@@ -123,7 +125,7 @@ pnpm dev                            # http://localhost:5173
 | `types` | `wrangler types`(`worker-configuration.d.ts` の生成) |
 | `db:migrate:local` / `db:migrate:dev` / `db:migrate:prod` | マイグレーションの適用(ローカル / 開発用 / 本番) |
 | `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
-| `db:backup` | `wrangler d1 export` で、バックアップのSQLを保存(`scripts/backup.ts`) |
+| `db:backup` | `wrangler d1 export` で、バックアップのSQLを `backups/` に保存(`scripts/backup.ts`)。本番が既定、`TARGET=dev` で開発用 |
 | `discord:ids` | `FORUM_CHANNEL_ID` のフォーラムのタグのIDの一覧を表示する(`FORUM_TAG_IDS` に入れる値を調べる。`.dev.vars` のBotトークンとフォーラムIDを読む。読み取りだけ) |
 | `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`)。`dev` は `.dev.vars`、`prod` は `.prod.vars`(本番の値。`.gitignore` に入っている。Gitに入れない)から、アプリケーションID・トークン・サーバーIDを読む。環境変数があれば、そちらを優先する |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |

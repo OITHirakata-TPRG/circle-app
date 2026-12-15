@@ -124,6 +124,7 @@ export async function resetDb(): Promise<void> {
     env.DB.prepare('DELETE FROM users'),
     env.DB.prepare('DELETE FROM audit_logs'),
     env.DB.prepare('DELETE FROM role_panels'),
+    env.DB.prepare('DELETE FROM dice_user_settings'),
   ])
 }
 
