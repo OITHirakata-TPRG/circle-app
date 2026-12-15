@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { apiFetch } from '../api/client'
 import { useAuth, useMe } from '../auth/context'
 import { AdminAlertBanner } from './AdminAlertBanner'
@@ -82,7 +82,9 @@ export function Layout() {
       {me.adminAlert && <AdminAlertBanner alert={me.adminAlert} />}
       <header className="sticky top-0 z-30 border-b border-border bg-surface">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between px-4">
-          <span className="py-2 text-lg font-bold md:mr-4">予定管理</span>
+          <span className="py-2 text-lg font-bold md:mr-4">
+            <Link to="/">予定管理</Link>
+          </span>
           <nav
             aria-label="メイン"
             className="order-3 flex w-full justify-around border-t border-border md:order-none md:mr-auto md:w-auto md:justify-start md:border-t-0"
