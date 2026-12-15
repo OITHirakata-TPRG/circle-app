@@ -238,11 +238,15 @@ yotei/
 - ログインはできない(「エラーが発生しました」)。
 - 管理者の書き込みは、ロールの再確認ができないので拒否する。
 
-### 5.5 ID/Pass認証への拡張 【将来】
-- セッションの作成を、共通の関数(`createSession`)にして、ログイン方法が増えても同じ流れにする。
-- ID/Passでログインしたときも、**セッションを発行する前に、Discordで利用資格を確認する**。
-- 初回のID/Passの設定は、Discordでログインした状態でのみ許可する。
-- パスワードのハッシュ化は、無料プランのCPU時間(10ms)に収まるかを、着手前に実測する。
+### 5.5 ID/Pass認証
+- **保存**: `auth_identities` に、`provider = 'password'`、`provider_key` = ログインID(小文字)、`secret_hash` = ハッシュ、の行を作る(1人1つ。マイグレーションは不要)。
+- **ハッシュ**: **PBKDF2-SHA256**(WebCrypto)。`pbkdf2-sha256$反復回数$salt$hash`(salt は16バイトの乱数、hash は32バイト。どちらもbase64)の形で保存し、**反復回数は値の中に持つ**(あとから上げられる)。
+  - **反復回数は10,000回**(`lib/password.ts` の `PASSWORD_ITERATIONS`)。無料プランのCPU時間(10ms)に収めるため。実測(2026-12): workerd(開発機)で、10,000回が約3ms、100,000回が約11ms。**OWASPの推奨(約60万回)には届かない**ので、**パスワードを12文字以上に限り、ログインをIPで制限して**(`AUTH_LIMITER`)、補う。
+  - WorkersのPBKDF2は、反復回数が**100,000回まで**。scrypt・Argon2は、WebCryptoにない。
+  - **本番のCPU時間は、開発用Workerで、`wrangler tail` で測ってから、反復回数を調整する**(上げるときは、保存済みの値は、そのまま検証できる)。
+- **ログイン**(`loginWithPassword`): ログインIDで引く → **ダミーのハッシュも含めて、必ず1回、検証する**(IDの有無を、時間で知られないため) → 一致したら、`loginWithDiscordId` を呼ぶ(**Discordでの利用資格の確認、`left_at` の更新、セッションの発行は、Discordでのログインと同じ関数**)。失敗は、すべて同じ応答(401 `login_failed`)。理由は、ログ(`auth.fail`、`provider: password`)にだけ残す。
+- **設定**: ログイン中なら、自分の分だけ、設定・変更・解除できる(`PUT/DELETE /api/me/password`)。他人のIDを使うことはできない(`UNIQUE (provider, provider_key)`)。パスワードの再設定は、Discordでログインして行う(管理者の操作はない)。
+- パスワードは、ログ・操作ログに出さない。
 
 ---
 

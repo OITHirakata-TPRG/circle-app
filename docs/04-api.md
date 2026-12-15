@@ -96,8 +96,10 @@ JSONのAPIは、次の形で返す。
 | 400 | `gm_required` | メンバーに、GMが含まれていない |
 | 400 | `role_not_allowed` | ロール付与パネルに、使えないロール(管理者・上位の階級・Bot以上)が含まれている |
 | 401 | `unauthorized` | 未ログイン・期限切れ・資格喪失 |
+| 401 | `login_failed` | ID/Passでのログインの失敗(理由は、区別しない。3.3.1) |
 | 403 | `forbidden` | 権限がない、またはOriginが不正 |
 | 404 | `not_found` | 対象がない(管理者以外の `/api/circle/*` も同じ) |
+| 409 | `login_id_taken` | ID/Passのログインとして、他のユーザーが使っているID |
 | 409 | `slot_taken` | 同じ卓の同じ日・昼夜に、すでに回がある |
 | 409 | `notice_disabled` | 当日通知なしの回に、通知の再送を求めた |
 | 413 | `payload_too_large` | リクエストの本文が大きすぎる(10KBまで) |
@@ -196,6 +198,13 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 ### 3.3 `POST /api/auth/logout`
 - **権限**: ログイン。現在のセッションを削除し、Cookieを消す。**204**。ログは残さない。
 
+### 3.3.1 `POST /api/auth/password`
+- **権限**: 公開(IPアドレスで制限する: `AUTH_LIMITER`、60秒に20回)。ID/Passでのログイン。
+- **入力**: `{ "loginId": "…", "password": "…" }`(`loginId` は64文字まで、`password` は256文字まで。大文字小文字を区別しないID)。
+- **成功**: **204**。セッションを発行する(Cookie `__Host-session`、30日。3.2と同じ)。
+- **失敗**: **401 `login_failed`**(「認証に失敗しました」)。**IDがない、パスワードが違う、形式が不正、Discordでの利用資格がない**は、**すべて同じ応答**にして、理由は返さない(詳しい理由は、ログにだけ残す)。Discordの障害などは、`server_error`(500)。
+- **処理の順序**: ログインIDで探す → パスワードを検証する(**IDがなくても、ダミーのハッシュを計算して、時間をそろえる**) → **Discordで利用資格を確認する**(3.2と同じ関数。資格を失っていれば、`left_at` の設定とセッションの削除も、同じに行う) → セッションを発行する。
+
 ### 3.4 `GET /api/me`
 - **権限**: ログイン。
 ```json
@@ -265,6 +274,19 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 > 将来、まとめ入力を実装するときは、`PUT /api/me/schedule`(複数日を一括)を追加する 【将来】。
 
 ---
+
+### 4.5 ID/Passの設定(自分の分だけ)
+ログイン中のユーザーが、自分のID/Passを、設定・変更・解除する(Discordでログインした状態でも、ID/Passでログインした状態でも、できる)。1人に1つ。パスワードは、**PBKDF2-SHA256**のハッシュだけを保存する(`06-internals.md` の5.5)。
+
+| API | 内容 | ログ |
+|---|---|---|
+| `GET /api/me/password` | `{ "loginId": "…" }`(未設定なら `null`) | |
+| `PUT /api/me/password` | 設定・変更。入力は `{ "loginId": "…", "password": "…" }`。**204**。他のユーザーが使っているIDなら、**409 `login_id_taken`** | ○ `user.password.set` |
+| `DELETE /api/me/password` | 解除。**204**。未設定なら `not_found` | ○ `user.password.remove` |
+
+- **ログインID**: 半角英数字と `-` `_`、3〜32文字。**小文字にそろえて保存**する(大文字小文字は区別しない)。
+- **パスワード**: 12〜128文字(文字数は、コードポイントで数える。前後の空白も、パスワードの一部)。**ログインIDと同じ(大文字小文字を無視)は不可**。
+- 違反は `validation_error`。余計な項目は、拒否する。操作ログには、**パスワードもハッシュも、含めない**。
 
 ## 5. 卓
 
@@ -567,6 +589,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `session.notify.dismiss` | `session` | web | 失敗した通知の削除。管理者のみ |
 | `schedule.admin_update` | `user` | web | 管理者による、他人の予定の変更 |
 | `user.force_logout` | `user` | web | |
+| `user.password.set` / `remove` | `user` | web | ID/Passの設定・変更・解除。`detail` はなし(パスワードもハッシュも、記録しない) |
 | `members.sync` | `system` | cron / web | 件数。資格喪失が5人以上なら、その名前 |
 | `members.purge` | `system` | cron | 削除したユーザー・予定・卓などの件数 |
 | `node.eol.notice` | `system` | cron | Node.jsのEOLが近づいたときの、管理用チャンネルへの通知(しきい値ごとに1回)。`detail` にしきい値 |
@@ -586,7 +609,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
 | ⑤ Bot | 8章 `/interactions/*`(パネルのボタンの処理を含む) |
 | ⑥ 管理画面 | 7.1・7.3・7.4、7.6 ロール付与パネルの管理、Node.jsのEOLの警告・停止 |
-| ⑦ ID/Pass認証 【将来】 | 3章に、ID/Passのログインを追加 |
+| ⑦ ID/Pass認証 | 3.3.1 `POST /api/auth/password`、4.5 `/api/me/password` |
 
 ### ファイルとの対応(`06-internals.md` の構成と合わせる)
 | ファイル | 内容 |

@@ -137,19 +137,19 @@ erDiagram
 - **インデックス**: なし(最大約100行)。
 
 ### 4.2 `auth_identities`
-ログイン手段。現在は `'discord'` のみで、将来 `'password'` を追加できる。
+ログイン手段。`'discord'` と `'password'`(ID/Pass)。
 
 | 列 | 型 | NULL | 説明 |
 |---|---|---|---|
 | `id` | TEXT | 不可 | 主キー |
 | `user_id` | TEXT | 不可 | `users.id`(CASCADE) |
-| `provider` | TEXT | 不可 | `'discord'`、将来 `'password'`(`CHECK` なし) |
+| `provider` | TEXT | 不可 | `'discord'`、`'password'`(`CHECK` なし) |
 | `provider_key` | TEXT | 不可 | Discordなら `discord_id`、passwordならログインID |
 | `secret_hash` | TEXT | 可 | Discordなら常にNULL。passwordはハッシュ値 |
 | `created_at` | INTEGER | 不可 | |
 
 - **制約**: `UNIQUE (provider, provider_key)`、`UNIQUE (user_id, provider)`。
-- **ルール**: ユーザーの作成と同じ操作(`db.batch`)で、`'discord'` の行を作る。ID/Pass認証の導入時は、Discordでログインした状態でのみ設定を許可し、ハッシュ化のCPU時間を、着手前に実測する。
+- **ルール**: ユーザーの作成と同じ操作(`db.batch`)で、`'discord'` の行を作る。`'password'` の行は、ログイン中のユーザーが、自分の分だけ、設定・変更・解除する(`provider_key` は、小文字のログインID。`secret_hash` は、`pbkdf2-sha256$反復回数$salt$hash`。`06-internals.md` の5.5)。
 
 ### 4.3 `auth_sessions`
 
