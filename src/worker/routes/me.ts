@@ -28,6 +28,7 @@ export const meRoutes = new Hono<AppEnv>()
         termPrefix: config.termPrefix,
         termSuffix: config.termSuffix,
         discordGuildId: config.guildId,
+        rolesBotEnabled: config.rolesBotEnabled,
       },
     }
     return c.json(body)

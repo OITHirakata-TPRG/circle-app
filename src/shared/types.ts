@@ -155,7 +155,13 @@ export type MeResponse = {
   user: UserSummary
   isAdmin: boolean
   adminAlert: AdminAlert | null
-  config: { termPrefix: string; termSuffix: string; discordGuildId: string }
+  config: {
+    termPrefix: string
+    termSuffix: string
+    discordGuildId: string
+    /** ロール付与Botを使うか(false なら、管理画面のロール付与パネルを出さない) */
+    rolesBotEnabled: boolean
+  }
 }
 
 /** `/login?error=` に入る値。画面は、この値だけで文言を決める。 */

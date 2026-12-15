@@ -38,6 +38,8 @@ export function testConfig(patch: Partial<AppConfig> = {}): AppConfig {
     termRoleMap: undefined,
     allowedCountries: [],
     nodeEolEnforce: true,
+    rolesBotEnabled: true,
+    diceBotEnabled: true,
     devLogin: false,
     devNow: undefined,
     discordMock: false,
@@ -130,10 +132,22 @@ export async function resetDb(): Promise<void> {
 
 /** モックのDiscordで動く、テスト用の環境(設定の値は、モックの固定データが補う) */
 export function testEnv(vars: Record<string, string> = {}): Env {
-  return Object.assign(Object.create(env) as object, {
+  // `Object.assign` だと、共有の `env`(プロトタイプ)に書き込まれて、ほかのテストに漏れる。
+  // 自分のプロパティとして定義する。
+  const target = Object.create(env) as object
+  const values = {
     DISCORD_MOCK: '1',
     DEV_LOGIN: '1',
     ADMIN_CHANNEL_ID: ADMIN_CHANNEL_ID,
     ...vars,
-  }) as unknown as Env
+  }
+  for (const [key, value] of Object.entries(values)) {
+    Object.defineProperty(target, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
+  }
+  return target as unknown as Env
 }

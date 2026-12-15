@@ -1,0 +1,26 @@
+{
+  // 手順と注意は docs/07-development.md の14章。
+  // 開発用ログインとDiscordのモックで動くので、CloudflareやDiscordの設定は要らない。
+  "name": "circle-app",
+  // Node.jsのメジャーは `.node-version` と合わせる
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:26-trixie",
+  // Node.js 25以降は corepack が同梱されないので、pnpmは npm で入れる。
+  // バージョンは package.json の packageManager に従って、pnpmが切り替える。
+  // .dev.vars が無いときだけ、.dev.vars.example から作る(あれば上書きしない)。
+  "postCreateCommand": "npm install -g pnpm && pnpm install --frozen-lockfile && ([ -f .dev.vars ] || cp .dev.vars.example .dev.vars) && pnpm db:migrate:local && pnpm db:seed:local",
+  "forwardPorts": [5173],
+  "portsAttributes": {
+    "5173": { "label": "pnpm dev", "onAutoForward": "notify" }
+  },
+  "customizations": {
+    "vscode": {
+      // .vscode/extensions.json と同じもの
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}

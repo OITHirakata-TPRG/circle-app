@@ -63,6 +63,7 @@
 | `ADMIN_CHANNEL_ID` | テキスト | 管理用チャンネル(失敗・資格喪失などの通知) | チャンネルを右クリック → IDをコピー |
 | `ALLOWED_COUNTRIES` | JSON(任意) | 国別の制限(例: `["JP"]`)。未設定なら、行わない | |
 | `NODE_EOL_ENFORCE` | テキスト(任意) | `off` にすると、Node.jsの期限後の停止を行わない(**非常用**。8.5)。未設定なら、期限の翌日から停止する | |
+| `DISABLE_BOT_ROLES` / `DISABLE_BOT_DICE` | テキスト(任意) | `1` にすると、ロール付与Bot / ダイスBotを使わない。未設定なら、使う。使わないBotの、アプリ・公開鍵・トークンの設定は、不要(`06-internals.md` の3.2) | |
 
 **タグやロールのIDを調べる方法**: DiscordのIDは、「開発者モード」(Discord → 設定 → 詳細設定)を有効にすると、右クリックで、コピーできる。**フォーラムのタグのIDだけは、画面からコピーできない**ので、補助のスクリプト(`pnpm discord:ids`。`scripts/discord-ids.ts`。Botのトークンで、`FORUM_CHANNEL_ID` のフォーラムのタグの一覧を表示する)を用意する。
 
@@ -77,6 +78,7 @@
 | 2 | **パッケージを更新する**(Dependabotを、手動で有効にして、PRをマージし、終わったら無効に戻す) | 8.6 |
 | 3 | `compatibility_date`(Cloudflare側の動作の基準日)を更新する | 8.7 |
 | 4 | (任意)DiscordやCloudflareの公式のお知らせに、このシステムに影響する、廃止の予定がないか見る | |
+| 5 | **Wranglerの今後を確認する**: Cloudflareは、新しいCLI `cf`(2026-12に公開、当時はオープンβ)を出し、βの終了後に、Wranglerの最後のメジャー版を出して `cf` に誘導する方針(終了から18か月は、Wranglerの保守を続ける)。βの終了と、Wranglerのサポートの期限を確認し、必要なら移行を計画する(`cf migrate`。`wrangler.jsonc`、`db:*`・`deploy:*` のスクリプト、`scripts/backup.ts`、Workers Buildsのコマンドが対象) | |
 
 **2〜3月にする理由**: Node.jsは、年に1回、4月に新しいメジャーが出て、10月にLTSになる。2〜3月なら、**前の年の10月にLTSになった、最新のものに更新できる**(8.2)。
 

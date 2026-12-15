@@ -19,7 +19,7 @@
 | **Linux / WSL2 + VS Code** | **標準**(作者と同じ環境) |
 | Windowsネイティブ + VS Code | 標準ではない。サブ機での動作確認は可。CIにWindowsのジョブは作らない |
 | macOS | 動く想定(未検証) |
-| Dev Container | 【将来】保守を引き継ぐときのため(14章) |
+| Dev Container | 対応(`.devcontainer/`。14章)。保守を引き継ぐ人向け |
 
 - WSL2で開発するときは、**リポジトリを、WSL側のファイルシステム(`~/` の下)に置く**。Windows側(`/mnt/c/` の下)に置くと、動作が遅くなったり、ファイルの変更が検知されなかったりする。VS Codeは、「Remote - WSL」で開く。
 - 行き来する場合(LinuxとWindowsのサブ機)のために、次のルール(5章)だけは、守る。
@@ -127,7 +127,7 @@ pnpm dev                            # http://localhost:5173
 | `db:seed:local` | 初期データ(ローカル専用)。`scripts/seed.sql` を、ローカルのD1に流す。何度実行しても、同じ結果になる |
 | `db:backup` | `wrangler d1 export` で、バックアップのSQLを `backups/` に保存(`scripts/backup.ts`)。本番が既定、`TARGET=dev` で開発用 |
 | `discord:ids` | `FORUM_CHANNEL_ID` のフォーラムのタグのIDの一覧を表示する(`FORUM_TAG_IDS` に入れる値を調べる。`.dev.vars` のBotトークンとフォーラムIDを読む。読み取りだけ) |
-| `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`)。`dev` は `.dev.vars`、`prod` は `.prod.vars`(本番の値。`.gitignore` に入っている。Gitに入れない)から、アプリケーションID・トークン・サーバーIDを読む。環境変数があれば、そちらを優先する |
+| `commands:register` | スラッシュコマンドの登録(`TARGET=dev` / `prod`)。`dev` は `.dev.vars`、`prod` は `.prod.vars`(本番の値。`.gitignore` に入っている。Gitに入れない)から、アプリケーションID・トークン・サーバーIDを読む。環境変数があれば、そちらを優先する。`DISABLE_BOT_DICE=1` なら、ダイスBotは登録しない(登録済みのコマンドは消えない。Cloudflare側の変数は、`.prod.vars` に入らないので、同じ値を書く) |
 | `deploy:dev` / `deploy:prod` | 開発用 / 本番への**手動の**デプロイ(本番は、通常は自動デプロイ。11.5)。**`deploy` という名前は避ける**(pnpmの組み込みコマンド `pnpm deploy` と衝突するため。pnpm 11以降は、スクリプトが優先されるが、古いバージョンでは、組み込みのコマンドが動く) |
 
 - `deploy:dev` は `vite build --mode dev` で、リポジトリの `.env.dev`(中身は `CLOUDFLARE_ENV=dev` だけ。秘密ではない)を読み、Cloudflareの環境 `dev` を選ぶ(`CLOUDFLARE_ENV=dev` を直接書くと、OS固有になるため)。
@@ -234,6 +234,7 @@ Discordのアプリや、本物のサーバーがなくても、画面と処理�
 **公開する前のチェック**
 - [ ] Gitの**履歴に**、トークン・シークレット・IDなどが入っていない(履歴ごと検索する。`.dev.vars` は `.gitignore` に入っている)。
 - [ ] `docs/` に、実際のID、URL、サーバー名、個人名が入っていない。
+- [ ] `LICENSE` を置いた(閲覧・フォーク・開発のためのローカル実行だけを許可し、運用・再配布・機械学習への利用は許可なしでは禁止)。`package.json` は `"license": "UNLICENSED"`。
 - [ ] 公開後の設定: `main` と `develop` のブランチ保護、フォークからのPRのワークフローは承認が必要にする、Secret scanningを有効にする。
 
 ---
@@ -356,18 +357,22 @@ Cloudflareの、**Gitと連携したビルド・デプロイの機能**を使う
 | Botのコマンドが、ローカルで反応しない | Interactionsは、ローカルには届かない。開発用Workerにデプロイして確認する(9章) |
 | 日時が、ずれる | `getHours()` など、実行環境のタイムゾーンに依存するメソッドを使っている。JST用の関数を使う |
 | `wrangler login` で、ブラウザが開かない(WSL) | 表示されたURLを、手動で開く。または、APIトークン(`CLOUDFLARE_API_TOKEN`)を使う |
+| Dev Containerで、`localhost:5173` が開けない | Viteが、IPv6(`::1`)だけで待ち受けていると、コンテナのポート転送がつながらない。`vite.config.ts` の `server.host` を `127.0.0.1` に固定している(`0.0.0.0` や `true` にしない: 開発用ログインが、同じネットワークの人に見える) |
 | ローカルのDBを初期化したい | `.wrangler/state/` を削除して、`db:migrate:local` と `db:seed:local` をやり直す |
 | `pnpm dev` が「This Worker requires compatibility date … newest date supported by this server binary」で起動しない | `wrangler.jsonc` の `compatibility_date` が、`@cloudflare/vite-plugin` の `workerd` の対応より新しい。`wrangler` や Vitest が対応していても、`pnpm dev` が使うものが古いことがある。エラーに出る日付以前にする(`08-operations.md` の8章) |
 | `pnpm deploy` を実行したら、別のコマンドが動いた | pnpmの組み込みの `deploy`(ワークスペースのパッケージを配布するコマンド)と、名前が衝突している。スクリプトは `deploy:prod` の名前で呼ぶ |
 
 ---
 
-## 14. Dev Container 【将来】
-保守を引き継ぐ初心者が、**「コンテナで開く → `pnpm dev`」だけ**で動かせるようにするためのもの(開発用ログインと、初期データがあるので、CloudflareやDiscordの設定は要らない)。引き継ぎの時期に、`.devcontainer/devcontainer.json` を追加する。
+## 14. Dev Container
+保守を引き継ぐ初心者が、**「コンテナで開く → `pnpm dev`」だけ**で動かせるようにするためのもの(開発用ログインと、初期データがあるので、CloudflareやDiscordの設定は要らない)。設定は、`.devcontainer/devcontainer.json`。
 
-- 内容: Node.js LTSのイメージ、`pnpm` の導入、`postCreateCommand` で `pnpm install` と、`.dev.vars.example` から `.dev.vars` の作成、ポート `5173` の転送、VS Codeの拡張(5章・6章のもの)。
+- 内容: Node.js LTSのイメージ(`mcr.microsoft.com/devcontainers/typescript-node:26-trixie`。メジャーは `.node-version` と合わせる)、`postCreateCommand` で、`pnpm` の導入、`pnpm install`、`.dev.vars.example` から `.dev.vars` の作成(すでにあれば、上書きしない)、`db:migrate:local`、`db:seed:local`。ポート `5173` の転送、VS Codeの拡張(2章のもの)。
+- **Node.js 25以降は、corepackが同梱されない**ので、pnpmは `npm install -g pnpm` で入れる。使うバージョンは、`package.json` の `packageManager` に従って、pnpmが切り替える。
+- Node.jsのメジャーを更新するとき(`08-operations.md` の8.3)は、`.node-version` と、このイメージのタグも、そろえる。
 - Windowsでは、Docker Desktop(WSL2バックエンド)と、VS CodeのDev Containers拡張が必要(Docker Desktopのライセンスの条件は、利用者の規模によって異なるので、確認する)。
 - **WindowsのフォルダをそのままマウントするとI/Oが遅い**ので、「Clone Repository in Container Volume」を使う。
+- 作者の標準の環境は、WSL2(1章)。コンテナは、標準ではなく、引き継ぐ人のための選択肢。
 
 ---
 

@@ -118,6 +118,7 @@ yotei/
 | `ADMIN_CHANNEL_ID` | テキスト | 管理用チャンネル(失敗・資格喪失の通知) |
 | `ALLOWED_COUNTRIES` | JSON(任意) | 国別のアクセス制限(例: `["JP"]`)。未設定、または空なら無効(12.6) |
 | `NODE_EOL_ENFORCE` | テキスト(任意) | `off` にすると、Node.jsの期限後の停止を行わない(**非常用**。警告だけになる)。未設定なら、期限の翌日から停止する(3.5) |
+| `DISABLE_BOT_ROLES` / `DISABLE_BOT_DICE` | テキスト(任意) | `1` にすると、そのBotを**使わない**(未設定なら、使う)。`/interactions/roles`・`/interactions/dice` は、署名の検証もせず404になる。ロール付与Botを無効にすると、管理画面のロール付与パネル(画面と、`/api/circle/role-panels*`・`/api/circle/discord/*`)も、404になる(パネルのデータは、消さない)。ダイスBotは、`commands:register` でも、登録しない。Discord側のアプリ、公開鍵、トークンは、使わないBotの分は、設定しなくてよい。Cloudflareのダッシュボードで変えれば、デプロイなしで効く |
 | `DEV_LOGIN`、`DISCORD_MOCK` | `.dev.vars` のみ | 開発用ログイン、Discordのモック。**本番には存在させない**(12.7) |
 
 - **OAuth2は、予定管理Botのアプリで行う。** クライアントIDは、アプリケーションID(`DISCORD_APP_ID_MAIN`)と同じ値なので、変数を分けない。

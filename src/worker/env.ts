@@ -51,6 +51,9 @@ const schema = z.object({
   ALLOWED_COUNTRIES: jsonString(z.array(z.string())).optional(),
   // `off` にすると、Node.jsの期限後の停止を行わない(非常用)
   NODE_EOL_ENFORCE: z.string().optional(),
+  // `1` にすると、そのBotを使わない(Interactionsを受けない。ロール付与Botは、管理画面のパネルも使えない)
+  DISABLE_BOT_ROLES: z.string().optional(),
+  DISABLE_BOT_DICE: z.string().optional(),
   DEV_LOGIN: z.string().optional(),
   DEV_NOW: z.string().optional(),
   DISCORD_MOCK: z.string().optional(),
@@ -78,6 +81,10 @@ export type AppConfig = {
   allowedCountries: string[]
   /** Node.jsの期限の翌日からの停止が有効か(`NODE_EOL_ENFORCE=off` のときだけ false) */
   nodeEolEnforce: boolean
+  /** ロール付与Botを使うか(`DISABLE_BOT_ROLES=1` のときだけ false) */
+  rolesBotEnabled: boolean
+  /** ダイスBotを使うか(`DISABLE_BOT_DICE=1` のときだけ false) */
+  diceBotEnabled: boolean
   /** 開発用のビルドで、`DEV_LOGIN=1` のときだけ true */
   devLogin: boolean
   devNow: string | undefined
@@ -137,6 +144,8 @@ export function loadEnv(env: Env): AppConfig {
     termRoleMap: value.TERM_ROLE_MAP,
     allowedCountries: value.ALLOWED_COUNTRIES ?? [],
     nodeEolEnforce: value.NODE_EOL_ENFORCE?.trim().toLowerCase() !== 'off',
+    rolesBotEnabled: value.DISABLE_BOT_ROLES?.trim() !== '1',
+    diceBotEnabled: value.DISABLE_BOT_DICE?.trim() !== '1',
     devLogin: import.meta.env.DEV && value.DEV_LOGIN === '1',
     devNow: import.meta.env.DEV ? value.DEV_NOW : undefined,
     discordMock: import.meta.env.DEV && value.DISCORD_MOCK === '1',

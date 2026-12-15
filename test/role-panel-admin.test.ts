@@ -289,6 +289,31 @@ describe('/api/circle/role-panels', () => {
     expect((await call(member, '/api/circle/role-panels')).status).toBe(404)
   })
 
+  it('DISABLE_BOT_ROLES=1 なら、管理者でも、パネルとDiscordの一覧のAPIは404。/api/me は、無効と伝える', async () => {
+    const environment = testEnv({ DISABLE_BOT_ROLES: '1' })
+    const { default: app } = await import('../src/worker/app')
+    const deps = await createDeps(environment)
+    const { token } = await loginWithDiscordId(deps, MOCK_MEMBERS[0]!.user.id, undefined)
+    const call = (path: string) =>
+      app.request(
+        `http://localhost${path}`,
+        { headers: { Cookie: `__Host-session=${token}` } },
+        environment,
+      )
+    for (const path of [
+      '/api/circle/role-panels',
+      '/api/circle/role-panels/x',
+      '/api/circle/discord/roles',
+      '/api/circle/discord/emojis',
+      '/api/circle/discord/channels',
+    ]) {
+      expect((await call(path)).status).toBe(404)
+    }
+    expect((await call('/api/circle/status')).status).toBe(200)
+    const me = (await (await call('/api/me')).json()) as { config: { rolesBotEnabled: boolean } }
+    expect(me.config.rolesBotEnabled).toBe(false)
+  })
+
   it('管理者は、作成・取得・削除ができる。使えないロールや、余計な項目は、400', async () => {
     const { call, cookieFor } = await api()
     const cookie = await cookieFor(MOCK_MEMBERS[0]!.user.id)
