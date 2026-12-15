@@ -1,5 +1,6 @@
 // カレンダーの、見た目と並び順の共通部品(docs/02-ui.md の6.2)。
 
+import { holidayName } from '../../../shared/holiday'
 import { symbolOf, type Symbol } from '../../../shared/schedule'
 import { weekdayOf } from '../../../shared/time'
 import type { CalendarSession, Period, ScheduleEntry } from '../../../shared/types'
@@ -24,10 +25,11 @@ export function weekdayTone(day: number): string {
   return day === 0 ? RED : day === 6 ? BLUE : ''
 }
 
-/** 日付の色。曜日の色に加えて、今日は太字(平日の今日は、アクセントの色)。 */
+/** 日付の色。日曜と祝日は赤、土曜は青。今日は太字(平日の今日は、アクセントの色)。 */
 export function dateTone(date: string, today: string): string {
   const isToday = date === today
-  const color = weekdayTone(weekdayOf(date)) || (isToday ? 'text-accent' : '')
+  const color =
+    (holidayName(date) ? RED : weekdayTone(weekdayOf(date))) || (isToday ? 'text-accent' : '')
   return `${color} ${isToday ? 'font-bold' : ''}`
 }
 

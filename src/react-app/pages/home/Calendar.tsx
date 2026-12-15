@@ -36,12 +36,9 @@ export function Calendar() {
   const mine = useApi<ScheduleResponse>(`/api/me/schedule?from=${gridFrom}&to=${gridTo}`)
   // 日付(セル)をタップしたときに、下に出す日。初めは、今日(その月にないときは、1日)
   const [picked, setPicked] = useState<string | null>(null)
+  // 前後の月の日(グリッドに出ている日)も、選べる。月を移動したら、選びなおし
   const selected =
-    picked && dates.includes(picked) && picked.startsWith(month)
-      ? picked
-      : today.startsWith(month)
-        ? today
-        : first
+    picked && dates.includes(picked) ? picked : today.startsWith(month) ? today : first
 
   const sessionsByDate = useMemo(() => {
     const byDate = new Map<string, CalendarSession[]>()
@@ -67,6 +64,7 @@ export function Calendar() {
     const next = new URLSearchParams(params)
     next.set('month', target)
     setParams(next, { replace: true })
+    setPicked(null)
   }
   const prevMonth = addDays(first, -1).slice(0, 7)
   const nextMonth = startOfNextMonth(first).slice(0, 7)

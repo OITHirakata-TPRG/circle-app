@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { holidayName } from '../../../shared/holiday'
 import { formatMonthDayWeekday, toJstTime } from '../../../shared/time'
 import type { CalendarSession, ScheduleEntry } from '../../../shared/types'
 import { Avatar } from '../../components/Avatar'
@@ -52,7 +53,12 @@ export function DayDetail({
 }) {
   return (
     <div className="space-y-2 rounded border border-border bg-surface p-3" aria-live="polite">
-      <h3 className="font-bold">{formatMonthDayWeekday(date)}</h3>
+      <h3 className="font-bold">
+        {formatMonthDayWeekday(date)}
+        {holidayName(date) && (
+          <span className="ml-2 text-sm text-red-700 dark:text-red-400">{holidayName(date)}</span>
+        )}
+      </h3>
       {PERIODS.map((period) => {
         const here = sessions.filter((s) => s.period === period)
         const mark = statusMark(entry, period)
