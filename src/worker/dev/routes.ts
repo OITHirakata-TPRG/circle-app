@@ -6,6 +6,7 @@ import { setCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { loadEnv } from '../env'
 import { errors } from '../lib/errors'
+import { log } from '../lib/log'
 import { validated } from '../lib/validate'
 import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
@@ -52,7 +53,11 @@ export const devRoutes = new Hono<AppEnv>()
       })
       return c.json({ ok: true })
     } catch (error) {
-      if (error instanceof AuthFailure) return c.json({ error: loginErrorOf(error.reason) }, 400)
+      if (error instanceof AuthFailure) {
+        // 本物の `/callback` と同じく、理由はログにだけ残す(画面には、2種類の文言だけ)
+        log('auth.fail', { reason: error.reason, discordId: error.discordId, provider: 'dev' })
+        return c.json({ error: loginErrorOf(error.reason) }, 400)
+      }
       throw error
     }
   })

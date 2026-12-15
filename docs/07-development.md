@@ -109,6 +109,8 @@ pnpm dev                            # http://localhost:5173
 
 - Discordのアプリを作らなくても、**開発用ログイン**(4章)で、画面を触れる。
 - pnpm 10以降は、依存パッケージのインストール後のスクリプトが、既定で実行されない。`esbuild` や `workerd` の準備が止まったら、`pnpm approve-builds` で許可する。
+- **ログインで「no such table」になるとき**(`pnpm dev` のコンソールに、`auth.fail` の `unknown`、または `D1_ERROR`): ローカルのD1に、テーブルがない。`wrangler.jsonc` の `database_id` を変えると(外すと)、ローカルのD1が、別の(空の)ものになる。`pnpm db:migrate:local` を実行する。
+- 開発用ログインの失敗の理由は、`pnpm dev` のコンソールに、`auth.fail` として出る(`no_rank_role` は、「階級なしさん」の、正しい動き)。
 - ローカルのD1の状態は、`.wrangler/state/`(Git管理外)に保存される。初期化したいときは、このフォルダを削除して、`db:migrate:local` と `db:seed:local` をやり直す。
 
 ### 3.2 スクリプトの一覧
