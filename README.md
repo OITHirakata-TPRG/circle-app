@@ -21,6 +21,20 @@ Discordサーバー(TRPGのコミュニティ)の予定を管理するWebサイ�
 | ログイン / Bot | Discord OAuth2 / HTTP Interactions(3つ)、ダイスは BCDice |
 | 定期処理 | Cron(同期、通知) |
 
+## Discord Bot
+
+Discordのアプリ(Bot)は3つあります。すべて、Webサイトと同じWorkerが、HTTP Interactionsで受けます(常時接続は不要)。
+
+| Bot | 内容 | 無効にする変数 |
+|---|---|---|
+| 予定管理Bot | `/table`、`/add`、`/remove`、`/end-table`、`/help`。ログインと通知にも使う | (必須。無効にできない) |
+| ロール付与Bot | 管理画面で作った「パネル」のボタンで、ロールを付与・解除する | `DISABLE_BOT_ROLES=1` |
+| ダイスBot | `/dice`、`/d`、`/setdice`、`/info`、`/help`(BCDice) | `DISABLE_BOT_DICE=1` |
+
+- ロール付与Bot・ダイスBotは、**使わなくても動きます**。Cloudflareの変数(ローカルは `.dev.vars`)に、上の変数を `1` で設定してください。そのBotの `/interactions/*` は404になり、アプリ・公開鍵・トークンの設定が不要になります。
+- `DISABLE_BOT_ROLES=1` では、管理画面の「ロール付与パネル」も使えなくなります。`DISABLE_BOT_DICE=1` では、`pnpm commands:register` が、ダイスBotを登録しません(`TARGET=prod` のときは、`.prod.vars` にも同じ値を書きます)。
+- 未設定なら、どちらも「使う」です。Discordのアプリの作り方は `docs/05-bots.md` の9章、変数の一覧は `docs/06-internals.md` の3.2です。
+
 ## 始め方
 
 必要なもの: Node.js 26(`.node-version`)、pnpm(`package.json` の `packageManager`)、Git。
