@@ -158,7 +158,7 @@ flowchart TD
 
 ### 7.1 バックアップ
 - **取るタイミング**: 本番の**マイグレーション(データベースの構造の変更)の前**(必須)、大きな変更の前。定期的には、取らない。
-- **方法**: `pnpm db:backup`(`wrangler d1 export` で、SQLのファイルを保存する)。
+- **方法**: `pnpm db:backup`(`wrangler d1 export` で、SQLのファイルを `backups/` に保存する。開発用は `TARGET=dev pnpm db:backup`)。事前に、`wrangler login` が必要。
 - **保存先**: 管理者の手元と、もう1か所。ファイルには、ユーザーのIDと予定が含まれるので、**公開の場所には置かない**。Gitには入れない。
 
 ### 7.2 D1のTime Travel

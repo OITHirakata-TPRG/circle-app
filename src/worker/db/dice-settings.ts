@@ -22,3 +22,23 @@ export async function saveDiceSystemId(
     .bind(discordId, systemId, now)
     .run()
 }
+
+/**
+ * サーバーのメンバーでなくなった人の設定を、まとめて削除する(同期のCronだけが呼ぶ)。
+ * メンバーの一覧は `json_each` で渡す。一覧が空のときは、全員分を消す事故を防ぐため、何もしない。
+ * @returns 削除した行数
+ */
+export async function deleteDiceSettingsOfNonMembers(
+  db: D1Database,
+  memberDiscordIds: string[],
+): Promise<number> {
+  if (memberDiscordIds.length === 0) return 0
+  const result = await db
+    .prepare(
+      `DELETE FROM dice_user_settings
+       WHERE discord_id NOT IN (SELECT value FROM json_each(?1)) RETURNING discord_id`,
+    )
+    .bind(JSON.stringify(memberDiscordIds))
+    .all()
+  return result.results.length
+}

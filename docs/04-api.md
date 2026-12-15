@@ -568,7 +568,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `schedule.admin_update` | `user` | web | 管理者による、他人の予定の変更 |
 | `user.force_logout` | `user` | web | |
 | `members.sync` | `system` | cron / web | 件数。資格喪失が5人以上なら、その名前 |
-| `members.purge` | `system` | cron | 削除したユーザー・予定・卓などの件数 |
+| `members.purge` | `system` | cron | 削除したユーザー・予定・卓・ダイス設定などの件数 |
 | `node.eol.notice` | `system` | cron | Node.jsのEOLが近づいたときの、管理用チャンネルへの通知(しきい値ごとに1回)。`detail` にしきい値 |
 | `rolepanel.create` / `update` / `delete` / `send` | `role_panel` | web | |
 
