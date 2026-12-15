@@ -1,55 +1,23 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import {
   addDays,
   eachDate,
   endOfMonth,
-  formatMonthDayWeekday,
   formatYearMonth,
   startOfNextMonth,
-  toJstTime,
   todayJst,
   weekdayOf,
 } from '../../../shared/time'
-import type {
-  CalendarSession,
-  Period,
-  ScheduleEntry,
-  ScheduleResponse,
-} from '../../../shared/types'
+import type { CalendarSession, ScheduleResponse } from '../../../shared/types'
 import { useApi } from '../../api/useApi'
-import { Avatar } from '../../components/Avatar'
-import { PERIOD_LABEL } from '../../format'
-
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
-const PERIODS: Period[] = ['day', 'night']
-/** 日付の色。日曜は赤、土曜は青(今日は、太字にする)。 */
-function dateTone(date: string, today: string): string {
-  const day = weekdayOf(date)
-  const color =
-    day === 0
-      ? 'text-red-700 dark:text-red-400'
-      : day === 6
-        ? 'text-blue-700 dark:text-blue-400'
-        : date === today
-          ? 'text-accent'
-          : ''
-  return `${color} ${date === today ? 'font-bold' : ''}`
-}
-
-/** 枠線(日ごとの枠)は黒にして、日付と昼・夜の細い区切りと、見分けられるようにする。 */
-const FRAME = 'border-black-400 dark:border-neutral-300'
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
-
-/** 自分の入力の印(○/×)。未入力は、何も出さない。 */
-function statusMark(entry: ScheduleEntry | undefined, period: Period): string {
-  const status = entry ? (period === 'day' ? entry.dayStatus : entry.nightStatus) : null
-  return status === 'ok' ? '○' : status === 'ng' ? '×' : ''
-}
+import { CalendarCell } from './CalendarCell'
+import { FRAME, MONTH_PATTERN, WEEKDAYS, weekdayTone } from './calendar-style'
+import { DayDetail } from './DayDetail'
 
 /**
  * ホームのカレンダー(月単位。日曜始まり)。進行中の卓の、確定済みの回を、日ごとに、昼と夜の2段で表示する。
- * PC: 各日に、卓名と時刻。スマホ: 昼・夜の2つのマークだけ。日付をタップすると、下に、その日の一覧。
+ * PC: 各日に、昼・夜ごとの卓名と時刻。スマホ: 昼夜を分けない卓名だけ。日付をタップすると、下に、その日の一覧。
  */
 export function Calendar() {
   const [params, setParams] = useSearchParams()
@@ -68,12 +36,9 @@ export function Calendar() {
   const mine = useApi<ScheduleResponse>(`/api/me/schedule?from=${gridFrom}&to=${gridTo}`)
   // 日付(セル)をタップしたときに、下に出す日。初めは、今日(その月にないときは、1日)
   const [picked, setPicked] = useState<string | null>(null)
+  // 前後の月の日(グリッドに出ている日)も、選べる。月を移動したら、選びなおし
   const selected =
-    picked && dates.includes(picked) && picked.startsWith(month)
-      ? picked
-      : today.startsWith(month)
-        ? today
-        : first
+    picked && dates.includes(picked) ? picked : today.startsWith(month) ? today : first
 
   const sessionsByDate = useMemo(() => {
     const byDate = new Map<string, CalendarSession[]>()
@@ -99,6 +64,7 @@ export function Calendar() {
     const next = new URLSearchParams(params)
     next.set('month', target)
     setParams(next, { replace: true })
+    setPicked(null)
   }
   const prevMonth = addDays(first, -1).slice(0, 7)
   const nextMonth = startOfNextMonth(first).slice(0, 7)
@@ -130,6 +96,17 @@ export function Calendar() {
           >
             ›
           </button>
+          <button
+            type="button"
+            className="ml-1 min-h-11 rounded border border-border px-3 text-sm disabled:opacity-50"
+            disabled={month === today.slice(0, 7) && selected === today}
+            onClick={() => {
+              setPicked(null)
+              move(today.slice(0, 7))
+            }}
+          >
+            今日
+          </button>
         </div>
       </div>
 
@@ -143,129 +120,39 @@ export function Calendar() {
       )}
 
       <div
-        className={`grid grid-cols-7 border-l border-t ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
+        className={`grid grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t ${FRAME} bg-surface dark:bg-[#202020] ${ready ? '' : 'opacity-60'}`}
       >
         {WEEKDAYS.map((day, index) => (
           <div
             key={day}
-            className={` ${index === 0 ? 'text-red-700 dark:text-red-400' : index === 6 ? 'text-blue-700 dark:text-blue-400' : ''} border-b border-r ${FRAME} py-1 text-center text-sm  `}
+            className={`border-b border-r ${FRAME} py-1 text-center text-sm ${weekdayTone(index)}`}
           >
             {day}
           </div>
         ))}
-        {dates.map((date) => {
-          const inMonth = date.startsWith(month)
-          const sessions = sessionsByDate.get(date) ?? []
-          const entry = entryByDate.get(date)
-          return (
-            <div
-              key={date}
-              className={`border-b border-r ${FRAME} p-0.5 md:min-h-28 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
-            >
-              {/* 日付と、昼・夜の2段(卓名と時刻)。あふれたら「+N」。押すと、下に、その日の全部を表示する(PCもスマホも同じ) */}
-              <button
-                type="button"
-                aria-label={`${formatMonthDayWeekday(date)}の予定を見る`}
-                aria-pressed={date === selected}
-                onClick={() => setPicked(date)}
-                className={`block w-full text-left ${date === selected ? 'outline outline-accent' : ''}`}
-              >
-                <span className={`block text-sm ${dateTone(date, today)}`}>
-                  {Number(date.slice(8))}
-                </span>
-                {/* 昼と夜の段は、同じ高さにそろえる(`auto-rows-fr`) */}
-                <span className="grid auto-rows-fr">
-                  {PERIODS.map((period) => {
-                    const here = sessions.filter((s) => s.period === period)
-                    const mark = statusMark(entry, period)
-                    return (
-                      <span
-                        key={period}
-                        className="flex min-h-12 items-start gap-0.5 border-t border-border/60 py-0.5 text-[10px] md:gap-1 md:text-xs"
-                      >
-                        <span className="shrink-0 text-muted">{PERIOD_LABEL[period]}</span>
-                        <span className="min-w-0 flex-1 space-y-0.5">
-                          {here.slice(0, 2).map((session) => (
-                            <span
-                              key={session.id}
-                              className={`block truncate rounded px-0.5 md:px-1 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
-                            >
-                              {toJstTime(session.startAt)} {session.gameName}
-                            </span>
-                          ))}
-                          {here.length > 2 && (
-                            <span className="block text-muted">+{here.length - 2}</span>
-                          )}
-                        </span>
-                        {mark && (
-                          <span className="shrink-0 text-muted" aria-label={`自分の入力 ${mark}`}>
-                            {mark}
-                          </span>
-                        )}
-                      </span>
-                    )
-                  })}
-                </span>
-              </button>
-            </div>
-          )
-        })}
+        {dates.map((date) => (
+          <CalendarCell
+            key={date}
+            date={date}
+            today={today}
+            inMonth={date.startsWith(month)}
+            selected={date === selected}
+            sessions={sessionsByDate.get(date) ?? []}
+            entry={entryByDate.get(date)}
+            onSelect={() => setPicked(date)}
+          />
+        ))}
       </div>
 
-      {/* カレンダーの下に、選んだ日の、全ての卓(PCもスマホも同じ内容。展開式ではない) */}
-      <div className="space-y-2 rounded border border-border bg-surface p-3" aria-live="polite">
-        <h3 className="font-bold">{formatMonthDayWeekday(selected)}</h3>
-        {PERIODS.map((period) => {
-          const here = (sessionsByDate.get(selected) ?? []).filter((s) => s.period === period)
-          const mark = statusMark(entryByDate.get(selected), period)
-          return (
-            <div key={period} className="space-y-1">
-              <p className="text-sm text-muted">
-                {PERIOD_LABEL[period]}
-                {mark && `(自分: ${mark})`}
-              </p>
-              {here.length === 0 ? (
-                <p className="text-muted">卓はありません</p>
-              ) : (
-                <ul className="space-y-2">
-                  {here.map((session) => (
-                    <li key={session.id} className="rounded border border-border p-2">
-                      <p className="flex flex-wrap items-center gap-x-2">
-                        <span>{toJstTime(session.startAt)}〜</span>
-                        <span className="break-all font-bold">{session.gameName}</span>
-                        {session.isParticipant && (
-                          <span className="text-sm text-accent">あなたも参加</span>
-                        )}
-                      </p>
-                      <p className="mt-1 text-sm text-muted">
-                        メンバー({session.members.length}人)
-                      </p>
-                      {session.members.length === 0 ? (
-                        <p className="text-muted">いません</p>
-                      ) : (
-                        <ul className="flex flex-wrap gap-x-3 gap-y-1">
-                          {session.members.map((member) => (
-                            <li key={member.id} className="flex items-center gap-1">
-                              <Avatar user={member} size={20} />
-                              <span className="break-all">{member.displayName}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <Link
-                        to={`/games/${session.gameId}`}
-                        className="inline-flex min-h-11 items-center text-accent underline"
-                      >
-                        卓の詳細を開く
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )
-        })}
-      </div>
+      <p className="text-xs text-muted md:hidden">
+        日付の右の記号は、自分の入力(×△○◎。片方だけのときは「昼○」)。帯は、その日の卓(濃い色は、自分が参加する卓。先に並べる)。
+      </p>
+
+      <DayDetail
+        date={selected}
+        sessions={sessionsByDate.get(selected) ?? []}
+        entry={entryByDate.get(selected)}
+      />
     </section>
   )
 }

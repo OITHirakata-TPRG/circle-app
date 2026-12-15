@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { UserSummary } from '../../shared/types'
 import { useApi } from '../api/useApi'
 import { Avatar } from './Avatar'
@@ -31,6 +31,17 @@ export function UserPicker({
   const { state, reload } = useApi<{ users: UserSummary[] }>('/api/users/options')
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  // 外側を押したら閉じる。候補を押すと、そのボタンが消えて、フォーカスが外れるため、`onBlur` だけでは閉じられない
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
 
   const users = useMemo(() => (state.status === 'ready' ? state.data.users : []), [state])
   const byId = useMemo(() => new Map(users.map((user) => [user.id, user])), [users])
@@ -52,9 +63,12 @@ export function UserPicker({
 
   return (
     <div
+      ref={root}
       className="space-y-2"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        // フォーカスの移り先がある(`relatedTarget`)ときだけ判定する。移り先がないときは、上の `pointerdown` が閉じる
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+          setOpen(false)
       }}
     >
       <label className="block font-bold" htmlFor="user-picker-input">
