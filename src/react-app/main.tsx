@@ -13,6 +13,7 @@ import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MySchedulePage } from './pages/MySchedulePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { CircleLayout } from './pages/circle/CircleLayout'
 import { CirclePage } from './pages/circle/CirclePage'
 import { LogsPage } from './pages/circle/LogsPage'
@@ -35,6 +36,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="games/:id" element={<GameDetailPage />} />
               <Route path="games/:id/edit" element={<GameEditPage />} />
               <Route path="myschedule" element={<MySchedulePage />} />
+              <Route path="settings" element={<SettingsPage />} />
               <Route path="circle" element={<CircleLayout />}>
                 <Route index element={<CirclePage />} />
                 <Route path="members" element={<MembersPage />} />

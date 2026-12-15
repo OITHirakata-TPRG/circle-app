@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { apiFetch } from '../api/client'
 import { useAuth, useMe } from '../auth/context'
 import { AdminAlertBanner } from './AdminAlertBanner'
@@ -39,6 +39,13 @@ function UserMenu() {
       </summary>
       <div className="absolute right-0 z-10 mt-1 min-w-48 rounded border border-border bg-surface p-2 shadow">
         <p className="px-2 py-1 text-sm text-muted md:hidden">{me.user.displayName}</p>
+        <Link
+          to="/settings"
+          onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+          className="flex min-h-11 items-center rounded px-2 hover:bg-border"
+        >
+          ログイン設定
+        </Link>
         <button
           type="button"
           onClick={() => void logout()}

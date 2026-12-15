@@ -3,6 +3,7 @@ import { sanitizeNext } from '../../shared/next'
 import { LOGIN_ERROR_MESSAGES, type LoginError } from '../../shared/types'
 import { useAuth } from '../auth/context'
 import { DevLogin } from '../components/DevLogin'
+import { PasswordLogin } from '../components/PasswordLogin'
 import { LoadingScreen, MaintenanceScreen } from '../components/Screens'
 
 /** `error` は、決まった値だけを、文言に対応させる(クエリの文字列を、そのまま表示しない)。 */
@@ -37,6 +38,7 @@ export function LoginPage() {
       >
         Discordでログイン
       </a>
+      <PasswordLogin next={next} />
       {import.meta.env.DEV && <DevLogin />}
     </main>
   )

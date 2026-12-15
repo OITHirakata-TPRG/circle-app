@@ -6,6 +6,8 @@ const MESSAGES: Record<string, string> = {
   out_of_range: '指定できるのは、今日から来月末までです',
   invalid_notify_channel:
     '通知先に指定できないスレッドです。対象のフォーラムの、対象のタグが付いたスレッドを選んでください',
+  login_failed: '認証に失敗しました',
+  login_id_taken: 'このログインIDは、使えません。別のIDにしてください',
   role_not_allowed: '付与できないロールが含まれています。ロールを選び直してください',
   gm_required: 'GMは、メンバーから外せません',
   slot_taken: 'この日の同じ時間帯に、すでにこの卓の予定があります',
