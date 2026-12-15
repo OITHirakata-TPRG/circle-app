@@ -204,6 +204,7 @@ flowchart TD
 ---
 
 ## 4. ロール付与Bot(`/interactions/roles`)
+使わない場合は、変数 `DISABLE_BOT_ROLES=1`(ダイスBotは `DISABLE_BOT_DICE=1`)。そのBotの `/interactions/*` は404になり、アプリ・公開鍵・トークンの設定も不要になる。ロール付与Botを無効にすると、管理画面のパネルも使えない(`06-internals.md` の3.2)。
 
 コマンドはない。管理者が、Webの管理画面で作った**パネル**(メッセージ)の、ボタンを押したときの処理だけを受ける。
 

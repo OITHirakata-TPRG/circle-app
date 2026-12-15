@@ -63,6 +63,7 @@
 | `ADMIN_CHANNEL_ID` | テキスト | 管理用チャンネル(失敗・資格喪失などの通知) | チャンネルを右クリック → IDをコピー |
 | `ALLOWED_COUNTRIES` | JSON(任意) | 国別の制限(例: `["JP"]`)。未設定なら、行わない | |
 | `NODE_EOL_ENFORCE` | テキスト(任意) | `off` にすると、Node.jsの期限後の停止を行わない(**非常用**。8.5)。未設定なら、期限の翌日から停止する | |
+| `DISABLE_BOT_ROLES` / `DISABLE_BOT_DICE` | テキスト(任意) | `1` にすると、ロール付与Bot / ダイスBotを使わない。未設定なら、使う。使わないBotの、アプリ・公開鍵・トークンの設定は、不要(`06-internals.md` の3.2) | |
 
 **タグやロールのIDを調べる方法**: DiscordのIDは、「開発者モード」(Discord → 設定 → 詳細設定)を有効にすると、右クリックで、コピーできる。**フォーラムのタグのIDだけは、画面からコピーできない**ので、補助のスクリプト(`pnpm discord:ids`。`scripts/discord-ids.ts`。Botのトークンで、`FORUM_CHANNEL_ID` のフォーラムのタグの一覧を表示する)を用意する。
 

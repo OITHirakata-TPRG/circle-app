@@ -9,7 +9,14 @@ import { loadVars } from './vars.ts'
 
 const API = 'https://discord.com/api/v10'
 
-type Bot = { label: string; appIdKey: string; tokenKey: string; commands: readonly unknown[] }
+type Bot = {
+  label: string
+  appIdKey: string
+  tokenKey: string
+  commands: readonly unknown[]
+  /** このBotを使わない設定の、変数名(値が `1` のときは、登録しない) */
+  disableKey?: string
+}
 
 const BOTS: Bot[] = [
   {
@@ -23,6 +30,7 @@ const BOTS: Bot[] = [
     appIdKey: 'DISCORD_APP_ID_DICE',
     tokenKey: 'DISCORD_BOT_TOKEN_DICE',
     commands: DICE_COMMANDS,
+    disableKey: 'DISABLE_BOT_DICE',
   },
 ]
 
@@ -32,6 +40,12 @@ async function main(): Promise<void> {
   if (!guildId) throw new Error('DISCORD_GUILD_ID が設定されていません。')
 
   for (const bot of BOTS) {
+    if (bot.disableKey && vars[bot.disableKey]?.trim() === '1') {
+      console.log(
+        `${bot.label}: ${bot.disableKey}=1 のため、登録しません(登録済みのコマンドは、消えません)`,
+      )
+      continue
+    }
     const appId = vars[bot.appIdKey]
     const token = vars[bot.tokenKey]
     if (!appId || !token) throw new Error(`${bot.appIdKey} と ${bot.tokenKey} を設定してください。`)

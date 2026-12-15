@@ -161,6 +161,29 @@ describe('署名の検証(/interactions/*)', () => {
     expect((await post('roles', body, await signed(body, pair), vars)).status).toBe(401)
     expect((await post('nobody', body, await signed(body, pair), vars)).status).toBe(404)
   })
+
+  it('DISABLE_BOT_ROLES / DISABLE_BOT_DICE が 1 のBotは、正しい署名でも404。ほかのBotは、動く', async () => {
+    const { pair, hex } = await keyPair()
+    const body = JSON.stringify({ type: 1 })
+    const keys = {
+      DISCORD_PUBLIC_KEY_MAIN: hex,
+      DISCORD_PUBLIC_KEY_ROLES: hex,
+      DISCORD_PUBLIC_KEY_DICE: hex,
+    }
+    const headers = await signed(body, pair)
+
+    expect((await post('roles', body, headers, keys)).status).toBe(200)
+    expect((await post('dice', body, headers, keys)).status).toBe(200)
+
+    const noRoles = { ...keys, DISABLE_BOT_ROLES: '1' }
+    expect((await post('roles', body, headers, noRoles)).status).toBe(404)
+    expect((await post('dice', body, headers, noRoles)).status).toBe(200)
+    expect((await post('main', body, headers, noRoles)).status).toBe(200)
+
+    const noDice = { ...keys, DISABLE_BOT_DICE: '1' }
+    expect((await post('dice', body, headers, noDice)).status).toBe(404)
+    expect((await post('roles', body, headers, noDice)).status).toBe(200)
+  })
 })
 
 describe('共通', () => {

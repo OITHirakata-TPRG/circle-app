@@ -203,10 +203,10 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
   "user": { "id": "…", "displayName": "…", "avatarUrl": "…", "rankLevel": 2, "term": 24 },
   "isAdmin": false,
   "adminAlert": null,
-  "config": { "termPrefix": "", "termSuffix": "期", "discordGuildId": "…" }
+  "config": { "termPrefix": "", "termSuffix": "期", "discordGuildId": "…", "rolesBotEnabled": true }
 }
 ```
-- `config` は、画面の表示用(期の表記、DiscordのスレッドへのリンクのためのサーバーID)。
+- `config` は、画面の表示用(期の表記、DiscordのスレッドへのリンクのためのサーバーID、ロール付与Botを使うか)。`rolesBotEnabled` が `false`(`DISABLE_BOT_ROLES=1`)なら、画面は、ロール付与パネルのタブを出さない。
 - `adminAlert` は、**管理者にだけ**入る(それ以外は `null`)。Node.jsのサポート期限(EOL)が近づいた、または過ぎたときの警告で、画面は、全ページの上部のバナーに使う。例: `{ "nodeEol": { "level": "warn", "major": 26, "eolDate": "2029-04-30", "daysLeft": 150, "enforced": true } }`。`level` は、`warn`(残り180日以内)/ `critical`(30日以内)/ `expired`(期限切れ)。警告がなければ `null`。
 
 ### 3.5 `GET /api/home`
@@ -509,6 +509,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 - 階級の番号と、**ロールの名前**: `{ "items": [{ "level": 1, "name": "…" }] }`(`RANK_ROLE_MAP` とDiscordのロール名から作る。同じ番号に複数のロールがあれば、`/` でつなぐ)。画面は、**階級を、番号ではなく、この名前で表示する**(メンバーの一覧・詳細、絞り込み)。Discordを呼ぶAPI(1.9)。
 
 ### 7.6 ロール付与パネル
+**`DISABLE_BOT_ROLES=1`(ロール付与Botを使わない設定)のときは、この節の `/api/circle/role-panels*` と、`/api/circle/discord/*` は、管理者でも404。**
+
 | API | 内容 | ログ |
 |---|---|---|
 | `GET /api/circle/role-panels` | 一覧(`id`、`channelId`、`messageId`(未送信なら `null`)、`content`、`itemCount`)。新しい順 | |
@@ -538,6 +540,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `POST /interactions/main` | 予定管理Bot(`/table`、`/add`、`/remove`、`/end-table`、`/help`、オートコンプリート) |
 | `POST /interactions/roles` | ロール付与Bot(ボタンの押下で、ロールの付与・解除) |
 | `POST /interactions/dice` | ダイスBot。**別Workerの場合**は、そのWorkerが受ける(同じWorkerに組み込む場合は、このパス) |
+
+**使わないBot**: `DISABLE_BOT_ROLES=1` / `DISABLE_BOT_DICE=1` のBotの `POST /interactions/<bot>` は、署名の検証の前に、404を返す(`06-internals.md` の3.2)。
 
 **共通ルール**
 1. **署名の検証を最初に行う**(Ed25519。Discordのアプリケーションごとの公開鍵)。ヘッダーがない、または検証に失敗したら、401で即時に終了する。

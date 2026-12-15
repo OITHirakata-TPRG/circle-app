@@ -4,7 +4,9 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { validated } from '../lib/validate'
 import { date, scheduleQuery, schedulePatch } from './schedule-schema'
+import { errors } from '../lib/errors'
 import { requireAdmin, requireUser } from '../middleware/auth'
+import { factory } from '../middleware/context'
 import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
 import { limitByUser, limitDiscord } from '../middleware/rate-limit'
@@ -74,6 +76,12 @@ const membersQuery = z
     term: z.coerce.number().int().min(1).max(999).optional(),
   })
   .strict()
+
+/** ロール付与Botを使わない設定(`DISABLE_BOT_ROLES=1`)のとき、パネルとDiscordの一覧のAPIは404 */
+const requireRolesBot = factory.createMiddleware(async (c, next) => {
+  if (!c.get('deps').config.rolesBotEnabled) throw errors.notFound()
+  await next()
+})
 
 export const circleRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, requireAdmin, limitByUser)
@@ -165,6 +173,9 @@ export const circleRoutes = new Hono<AppEnv>()
   )
 
   // 7.6: ロール付与パネル
+  .use('/role-panels', requireRolesBot)
+  .use('/role-panels/*', requireRolesBot)
+  .use('/discord/*', requireRolesBot)
   .get('/role-panels', async (c) => c.json(await getPanels(c.get('deps'))))
   .post('/role-panels', limitDiscord, validated('json', panelInput), async (c) =>
     c.json(await createPanel(c.get('deps'), c.get('user'), c.req.valid('json')), 201),
