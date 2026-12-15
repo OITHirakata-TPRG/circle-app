@@ -7,10 +7,21 @@ import type { AppEnv } from '../middleware/context'
 import { requireUser } from '../middleware/auth'
 import { withDeps } from '../middleware/base'
 import { limitByUser } from '../middleware/rate-limit'
+import { LOGIN_ID_PATTERN } from '../services/auth'
 import { adminAlertOf, getNodeEolStatus } from '../services/node-eol'
 import { isAdmin } from '../services/permissions'
+import { getLoginId, removePassword, setPassword } from '../services/password-setting'
 import { getMySchedule, patchMySchedule } from '../services/schedules'
 import { toUserSummary } from '../services/user-summary'
+
+const passwordInput = z
+  .object({
+    loginId: z.string().regex(LOGIN_ID_PATTERN),
+    // 12〜128文字(コードポイントで数える)。前後の空白も、パスワードの一部
+    password: z.string().refine((value) => [...value].length >= 12 && [...value].length <= 128),
+  })
+  .strict()
+  .refine((value) => value.password.toLowerCase() !== value.loginId.toLowerCase())
 
 export const meRoutes = new Hono<AppEnv>()
   .use('*', withDeps, requireUser, limitByUser)
@@ -51,3 +62,16 @@ export const meRoutes = new Hono<AppEnv>()
       )
     },
   )
+
+  // 4.5: ID/Passの設定(自分の分だけ)
+  .get('/password', async (c) =>
+    c.json({ loginId: await getLoginId(c.get('deps'), c.get('user')) }),
+  )
+  .put('/password', validated('json', passwordInput), async (c) => {
+    await setPassword(c.get('deps'), c.get('user'), c.req.valid('json'))
+    return c.body(null, 204)
+  })
+  .delete('/password', async (c) => {
+    await removePassword(c.get('deps'), c.get('user'))
+    return c.body(null, 204)
+  })

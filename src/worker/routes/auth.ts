@@ -1,11 +1,14 @@
 // 認証(docs/04-api.md の3.1〜3.3、docs/06-internals.md の5章)。薄く保ち、判定と書き込みは `services/auth` に任せる。
 
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { sanitizeNext } from '../../shared/next'
 import { deleteSession } from '../db/sessions'
 import { authorizeUrl, exchangeCode, fetchDiscordUserId, OAuthError } from '../discord/oauth'
 import { randomToken, timingSafeEqual } from '../lib/crypto'
+import { errors } from '../lib/errors'
+import { validated } from '../lib/validate'
 import { log } from '../lib/log'
 import { requireUser } from '../middleware/auth'
 import type { AppEnv } from '../middleware/context'
@@ -15,6 +18,7 @@ import {
   AuthFailure,
   loginErrorOf,
   loginWithDiscordId,
+  loginWithPassword,
   SESSION_SECONDS,
   sessionIdOf,
   type AuthFailureReason,
@@ -48,6 +52,7 @@ export const authRoutes = new Hono<AppEnv>()
   // 認証前のAPIは、IPアドレスで、緩く制限する
   .use('/login', limitByIp('AUTH_LIMITER'))
   .use('/callback', limitByIp('AUTH_LIMITER'))
+  .use('/password', limitByIp('AUTH_LIMITER'))
 
   // 3.1: `state` を作り、Cookieに保存して、Discordの認可画面へ302
   .get('/login', async (c) => {
@@ -116,3 +121,36 @@ export const authRoutes = new Hono<AppEnv>()
     deleteCookie(c, 'session', { prefix: 'host', secure: true, path: '/' })
     return c.body(null, 204)
   })
+
+  // 3.4: ID/Passでのログイン。失敗は、理由を出さず、「認証に失敗しました」の1種類にする
+  .post(
+    '/password',
+    validated(
+      'json',
+      z.object({ loginId: z.string().max(64), password: z.string().max(256) }).strict(),
+    ),
+    async (c) => {
+      const { loginId, password } = c.req.valid('json')
+      const country = (c.req.raw as { cf?: { country?: string } }).cf?.country
+      try {
+        const { token } = await loginWithPassword(
+          c.get('deps'),
+          loginId,
+          password,
+          getCookie(c, 'session', 'host'),
+        )
+        setCookie(c, 'session', token, { ...cookieBase, maxAge: SESSION_SECONDS })
+        log('auth.ok', { provider: 'password' })
+        return c.body(null, 204)
+      } catch (error) {
+        const reason = error instanceof AuthFailure ? error.reason : 'unknown'
+        log('auth.fail', {
+          reason,
+          provider: 'password',
+          discordId: error instanceof AuthFailure ? error.discordId : undefined,
+          country,
+        })
+        throw loginErrorOf(reason) === 'auth' ? errors.loginFailed() : errors.server()
+      }
+    },
+  )

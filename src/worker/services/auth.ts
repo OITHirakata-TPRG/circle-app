@@ -1,10 +1,12 @@
 // ログイン(docs/06-internals.md の5章)。入口(routes)は薄く、判定と書き込みは、ここに集める。
 
 import type { LoginError } from '../../shared/types'
+import { findPasswordIdentity } from '../db/identities'
 import { findUserByDiscordId, markUserLeft, writeLogin } from '../db/users'
 import { DiscordError } from '../discord/types'
 import { randomToken, sha256Hex, TOKEN_PATTERN } from '../lib/crypto'
 import { newId } from '../lib/ids'
+import { DUMMY_HASH, verifyPassword } from '../lib/password'
 import { log } from '../lib/log'
 import type { Deps } from './deps'
 import { buildTermByRoleId, displayNameOf, judgeEligibility } from './eligibility'
@@ -21,6 +23,7 @@ export type AuthFailureReason =
   | 'code_invalid'
   | 'access_denied'
   | 'token_exchange_failed'
+  | 'invalid_credentials'
   | 'discord_api_error'
   | 'db_error'
   | 'unknown'
@@ -31,6 +34,7 @@ const AUTH_REASONS: ReadonlySet<AuthFailureReason> = new Set([
   'state_mismatch',
   'code_invalid',
   'access_denied',
+  'invalid_credentials',
 ])
 
 export class AuthFailure extends Error {
@@ -122,4 +126,28 @@ export async function loginWithDiscordId(
       discordId,
     )
   }
+}
+
+/** ログインIDの形式(3〜32文字の、半角英数字と `-` `_`)。保存するときは、小文字にそろえる。 */
+export const LOGIN_ID_PATTERN = /^[A-Za-z0-9_-]{3,32}$/
+
+/**
+ * ID/Passでのログイン(docs/06-internals.md の5.5)。
+ * パスワードを確かめたら、Discordのログインと同じ関数で、利用資格を確認して、セッションを発行する。
+ * IDが存在しないときも、ダミーのハッシュを計算して、時間をそろえる。失敗の理由は、画面には出さない。
+ */
+export async function loginWithPassword(
+  deps: Deps,
+  loginId: string,
+  password: string,
+  oldSessionToken: string | undefined,
+): Promise<{ token: string; userId: string }> {
+  const identity = LOGIN_ID_PATTERN.test(loginId)
+    ? await findPasswordIdentity(deps.db, loginId.toLowerCase()).catch(() => {
+        throw new AuthFailure('db_error')
+      })
+    : null
+  const ok = await verifyPassword(password, identity?.secretHash ?? DUMMY_HASH)
+  if (!identity || !ok) throw new AuthFailure('invalid_credentials', identity?.discordId)
+  return loginWithDiscordId(deps, identity.discordId, oldSessionToken)
 }

@@ -5,6 +5,8 @@ export type ErrorCode =
   | 'out_of_range'
   | 'invalid_notify_channel'
   | 'role_not_allowed'
+  | 'login_failed'
+  | 'login_id_taken'
   | 'gm_required'
   | 'slot_taken'
   | 'notice_disabled'
@@ -54,6 +56,8 @@ export const errors = {
       'Retry-After': String(retryAfterSeconds),
     }),
   discord: () => new AppError(502, 'discord_error', 'Discordとの通信に失敗しました'),
+  loginFailed: () => new AppError(401, 'login_failed', '認証に失敗しました'),
+  loginIdTaken: () => new AppError(409, 'login_id_taken', 'このログインIDは、使えません'),
   roleNotAllowed: () => new AppError(400, 'role_not_allowed', '付与できないロールが含まれています'),
   /** 理由コードつきのDiscordの失敗(ロール付与パネルの送信など) */
   discordWithReason: (reason: string) =>
