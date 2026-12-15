@@ -19,8 +19,7 @@
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "bradlc.vscode-tailwindcss",
-        "editorconfig.editorconfig",
-        "PKief.material-icon-theme"
+        "editorconfig.editorconfig"
       ]
     }
   }
