@@ -37,14 +37,23 @@ function dateTone(date: string, today: string): string {
   return `${color} ${date === today ? 'font-bold' : ''}`
 }
 
-/** 枠線(日ごとの枠)は黒にして、日付と昼・夜の細い区切りと、見分けられるようにする。 */
-const FRAME = 'border-black-400 dark:border-neutral-300'
+/**
+ * 枠線(日ごとの枠)は、はっきりした灰色にして、日付と昼・夜の細い区切りと、見分けられるようにする。
+ * 色は必ず指定する(指定がないと、文字色(土日の赤・青)が、枠線に移る)。
+ */
+const FRAME = 'border-neutral-500 dark:border-neutral-400'
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** 自分の入力の印(○/×)。未入力は、何も出さない。 */
 function statusMark(entry: ScheduleEntry | undefined, period: Period): string {
   const status = entry ? (period === 'day' ? entry.dayStatus : entry.nightStatus) : null
   return status === 'ok' ? '○' : status === 'ng' ? '×' : ''
+}
+
+/** 印の色(状態ボタンと同じ。○は緑、×は赤)。色だけでなく、記号でも区別できる。 */
+const MARK_TONE: Record<string, string> = {
+  '○': 'font-bold text-green-700 dark:text-green-400',
+  '×': 'font-bold text-red-700 dark:text-red-400',
 }
 
 /**
@@ -130,6 +139,17 @@ export function Calendar() {
           >
             ›
           </button>
+          <button
+            type="button"
+            className="ml-1 min-h-11 rounded border border-border px-3 text-sm disabled:opacity-50"
+            disabled={month === today.slice(0, 7) && selected === today}
+            onClick={() => {
+              setPicked(null)
+              move(today.slice(0, 7))
+            }}
+          >
+            今日
+          </button>
         </div>
       </div>
 
@@ -143,7 +163,7 @@ export function Calendar() {
       )}
 
       <div
-        className={`grid grid-cols-7 border-l border-t ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
+        className={`grid grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t ${FRAME} bg-surface ${ready ? '' : 'opacity-60'}`}
       >
         {WEEKDAYS.map((day, index) => (
           <div
@@ -160,7 +180,7 @@ export function Calendar() {
           return (
             <div
               key={date}
-              className={`border-b border-r ${FRAME} p-0.5 md:min-h-28 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
+              className={`min-w-0 overflow-hidden border-b border-r ${FRAME} p-0.5 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
             >
               {/* 日付と、昼・夜の2段(卓名と時刻)。あふれたら「+N」。押すと、下に、その日の全部を表示する(PCもスマホも同じ) */}
               <button
@@ -168,24 +188,25 @@ export function Calendar() {
                 aria-label={`${formatMonthDayWeekday(date)}の予定を見る`}
                 aria-pressed={date === selected}
                 onClick={() => setPicked(date)}
-                className={`block w-full text-left ${date === selected ? 'outline outline-accent' : ''}`}
+                className={`block w-full min-w-0 text-left ${date === selected ? 'outline outline-accent' : ''}`}
               >
                 <span className={`block text-sm ${dateTone(date, today)}`}>
                   {Number(date.slice(8))}
                 </span>
-                {/* 昼と夜の段は、同じ高さにそろえる(`auto-rows-fr`) */}
-                <span className="grid auto-rows-fr">
+                {/* 昼と夜の段は、卓の数に関わらず、同じ高さに固定する(2行ぶん)。幅も、7等分に固定する */}
+                <span className="grid grid-cols-[minmax(0,1fr)]">
                   {PERIODS.map((period) => {
                     const here = sessions.filter((s) => s.period === period)
                     const mark = statusMark(entry, period)
                     return (
                       <span
                         key={period}
-                        className="flex min-h-12 items-start gap-0.5 border-t border-border/60 py-0.5 text-[10px] md:gap-1 md:text-xs"
+                        className="flex h-10 min-w-0 items-start gap-0.5 overflow-hidden border-t border-border/60 py-0.5 text-[10px] leading-4 md:gap-1 md:text-xs"
                       >
                         <span className="shrink-0 text-muted">{PERIOD_LABEL[period]}</span>
-                        <span className="min-w-0 flex-1 space-y-0.5">
-                          {here.slice(0, 2).map((session) => (
+                        <span className="min-w-0 flex-1">
+                          {/* 2件までは、そのまま。3件以上は、1件と「+N」(枠からはみ出さない) */}
+                          {here.slice(0, here.length > 2 ? 1 : 2).map((session) => (
                             <span
                               key={session.id}
                               className={`block truncate rounded px-0.5 md:px-1 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
@@ -194,11 +215,14 @@ export function Calendar() {
                             </span>
                           ))}
                           {here.length > 2 && (
-                            <span className="block text-muted">+{here.length - 2}</span>
+                            <span className="block text-muted">+{here.length - 1}</span>
                           )}
                         </span>
                         {mark && (
-                          <span className="shrink-0 text-muted" aria-label={`自分の入力 ${mark}`}>
+                          <span
+                            className={`shrink-0 ${MARK_TONE[mark] ?? ''}`}
+                            aria-label={`自分の入力 ${mark}`}
+                          >
                             {mark}
                           </span>
                         )}
