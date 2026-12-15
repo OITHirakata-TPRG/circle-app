@@ -17,6 +17,7 @@ import type {
   ScheduleEntry,
   ScheduleResponse,
 } from '../../../shared/types'
+import { symbolOf, type Symbol } from '../../../shared/schedule'
 import { useApi } from '../../api/useApi'
 import { Avatar } from '../../components/Avatar'
 import { PERIOD_LABEL } from '../../format'
@@ -50,10 +51,46 @@ function statusMark(entry: ScheduleEntry | undefined, period: Period): string {
   return status === 'ok' ? '○' : status === 'ng' ? '×' : ''
 }
 
+/** スマホの、自分の入力の記号(×△○◎)の色。状態ボタンと同じ色。 */
+const SYMBOL_TONE: Record<Symbol, string> = {
+  '×': 'text-red-700 dark:text-red-400',
+  '△': 'text-yellow-700 dark:text-yellow-400',
+  '○': 'text-green-700 dark:text-green-400',
+  '◎': 'text-blue-700 dark:text-blue-400',
+}
+
 /** 印の色(状態ボタンと同じ。○は緑、×は赤)。色だけでなく、記号でも区別できる。 */
 const MARK_TONE: Record<string, string> = {
   '○': 'font-bold text-green-700 dark:text-green-400',
   '×': 'font-bold text-red-700 dark:text-red-400',
+}
+
+/** スマホのセルの、自分の入力。両方入力済みなら記号1つ。片方だけなら、「昼○」のように。未入力は、何も出さない。 */
+function MobileSymbol({ entry }: { entry: ScheduleEntry | undefined }) {
+  if (!entry) return null
+  const symbol = symbolOf(entry.dayStatus, entry.nightStatus)
+  if (symbol) {
+    return (
+      <span
+        className={`shrink-0 text-sm font-bold leading-5 md:hidden ${SYMBOL_TONE[symbol]}`}
+        aria-label={`自分の入力 ${symbol}`}
+      >
+        {symbol}
+      </span>
+    )
+  }
+  const period: Period | null = entry.dayStatus ? 'day' : entry.nightStatus ? 'night' : null
+  if (!period) return null
+  const mark = statusMark(entry, period)
+  return (
+    <span
+      className={`shrink-0 text-xs leading-5 md:hidden ${MARK_TONE[mark] ?? ''}`}
+      aria-label={`自分の入力 ${PERIOD_LABEL[period]} ${mark}`}
+    >
+      {PERIOD_LABEL[period]}
+      {mark}
+    </span>
+  )
 }
 
 /**
@@ -180,28 +217,53 @@ export function Calendar() {
           return (
             <div
               key={date}
-              className={`min-w-0 overflow-hidden border-b border-r ${FRAME} p-0.5 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
+              className={`flex h-20 min-w-0 flex-col md:aspect-[4/3] md:h-auto overflow-hidden border-b border-r ${FRAME} p-0.5 md:p-1 ${inMonth ? '' : '[&>*]:opacity-40'} ${date === today ? 'bg-accent/10' : ''}`}
             >
-              {/* 日付と、昼・夜の2段(卓名と時刻)。あふれたら「+N」。押すと、下に、その日の全部を表示する(PCもスマホも同じ) */}
+              {/* PC: 日付と、昼・夜の2段(卓名と時刻)。スマホ: 日付と、昼・夜の印だけ(卓名は、狭くて入らない)。押すと、下に、その日の全部を表示する */}
               <button
                 type="button"
                 aria-label={`${formatMonthDayWeekday(date)}の予定を見る`}
                 aria-pressed={date === selected}
                 onClick={() => setPicked(date)}
-                className={`block w-full min-w-0 text-left ${date === selected ? 'outline outline-accent' : ''}`}
+                className={`flex min-h-0 w-full min-w-0 flex-1 flex-col text-left ${date === selected ? 'outline outline-accent' : ''}`}
               >
-                <span className={`block text-sm ${dateTone(date, today)}`}>
-                  {Number(date.slice(8))}
+                <span className="flex items-start justify-between gap-0.5">
+                  <span className={`text-sm ${dateTone(date, today)}`}>
+                    {Number(date.slice(8))}
+                  </span>
+                  {/* スマホ: 自分の入力を、記号(×△○◎)で。片方だけ入力したときは、「昼○」のように出す。PCは、各段の端に出す */}
+                  <MobileSymbol entry={entry} />
                 </span>
-                {/* 昼と夜の段は、卓の数に関わらず、同じ高さに固定する(2行ぶん)。幅も、7等分に固定する */}
-                <span className="grid grid-cols-[minmax(0,1fr)]">
+                {/* スマホ: 昼夜を分けずに、その日の卓を、時刻順に並べる(PCと同じ形の、2件まで + 「+N」)。参加する卓は強調 */}
+                <span className="min-h-0 flex-1 overflow-hidden text-[10px] leading-4 md:hidden">
+                  {[...sessions]
+                    // 自分が参加する卓を先に、そのあとは時刻順
+                    .sort(
+                      (x, y) =>
+                        Number(y.isParticipant) - Number(x.isParticipant) || x.startAt - y.startAt,
+                    )
+                    .slice(0, 2)
+                    .map((session) => (
+                      <span
+                        key={session.id}
+                        className={`mb-px block truncate rounded px-0.5 ${session.isParticipant ? 'bg-accent font-bold text-on-accent' : 'bg-border'}`}
+                      >
+                        {session.gameName}
+                      </span>
+                    ))}
+                  {sessions.length > 2 && (
+                    <span className="block text-muted">+{sessions.length - 2}</span>
+                  )}
+                </span>
+                {/* セルの縦横比は固定(4:3)。昼と夜の段は、残りの高さを、半分ずつ使う */}
+                <span className="hidden min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-2 md:grid">
                   {PERIODS.map((period) => {
                     const here = sessions.filter((s) => s.period === period)
                     const mark = statusMark(entry, period)
                     return (
                       <span
                         key={period}
-                        className="flex h-10 min-w-0 items-start gap-0.5 overflow-hidden border-t border-border/60 py-0.5 text-[10px] leading-4 md:gap-1 md:text-xs"
+                        className="flex min-h-0 min-w-0 items-start gap-0.5 overflow-hidden py-0.5 md:border-t md:border-border/60 text-[10px] leading-4 md:gap-1 md:text-xs"
                       >
                         <span className="shrink-0 text-muted">{PERIOD_LABEL[period]}</span>
                         <span className="min-w-0 flex-1">
@@ -235,6 +297,10 @@ export function Calendar() {
           )
         })}
       </div>
+
+      <p className="text-xs text-muted md:hidden">
+        日付の右の記号は、自分の入力(×△○◎。片方だけのときは「昼○」)。帯は、その日の卓(濃い色は、自分が参加する卓。先に並べる)。
+      </p>
 
       {/* カレンダーの下に、選んだ日の、全ての卓(PCもスマホも同じ内容。展開式ではない) */}
       <div className="space-y-2 rounded border border-border bg-surface p-3" aria-live="polite">
