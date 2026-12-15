@@ -1,6 +1,7 @@
 {
   "name": "circle-app",
   "description": "Discordサーバー(TRPGのコミュニティ)の予定管理システム",
+  "license": "UNLICENSED",
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "bcdice": "4.10.0",
