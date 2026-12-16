@@ -73,7 +73,7 @@ export function ThreadPicker({ value, onChange }: Props) {
         <p className="text-muted">選べるスレッドがありません。</p>
       )}
       <p className="text-sm text-muted">
-        アーカイブ済みのスレッドも選べます(通知を送ると、自動で、アーカイブが解除されます)。
+        アーカイブ済みのスレッドも選べます(通知を送ると、自動でアーカイブが解除されます)。
       </p>
     </fieldset>
   )

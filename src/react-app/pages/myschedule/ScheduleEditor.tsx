@@ -76,17 +76,17 @@ export function ScheduleEditor({ basePath }: { basePath: string }) {
         {mode === 'detail' ? (
           <p>
             <span className="text-red-700 dark:text-red-400">×</span> 空いていない /{' '}
-            <span className="text-green-700 dark:text-green-400">○</span> 昼だけ空いている
+            <span className="text-green-700 dark:text-green-400">○</span> 空いている
           </p>
         ) : (
           <p>
             <span className="text-red-700 dark:text-red-400">×</span> 昼も夜も空いていない /{' '}
-            <span className="text-yellow-700 dark:text-yellow-400">△</span> 夜だけ空いている /{' '}
-            <span className="text-green-700 dark:text-green-400">○</span> 昼だけ空いている /{' '}
-            <span className="text-blue-700 dark:text-blue-400">◎</span> 昼も夜も空いている
+            <span className="text-yellow-700 dark:text-yellow-400">△</span> 夜(21:00~)だけ空いている
+            / <span className="text-green-700 dark:text-green-400">○</span> 昼(13:00~)だけ空いている
+            / <span className="text-blue-700 dark:text-blue-400">◎</span> 昼も夜も空いている
           </p>
         )}
-        <p>選択中のボタンを、もう一度押すと、未入力に戻ります。メモは全員に見えます。</p>
+        <p>選択中のボタンをもう一度押すと、未入力に戻ります。メモは全員に見えます。</p>
       </div>
 
       <ul className="rounded border border-border bg-surface">
@@ -104,8 +104,8 @@ export function ScheduleEditor({ basePath }: { basePath: string }) {
                   {mode === 'detail' ? (
                     <div className={`${DETAIL_GRID} items-center`}>
                       <span>{heading}</span>
-                      <span className="text-center">昼</span>
-                      <span className="text-center">夜</span>
+                      <span className="text-center">昼 (13:00~)</span>
+                      <span className="text-center">夜 (21:00~)</span>
                     </div>
                   ) : (
                     heading
