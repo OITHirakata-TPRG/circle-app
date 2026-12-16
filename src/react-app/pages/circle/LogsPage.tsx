@@ -90,7 +90,7 @@ export function LogsPage() {
   return (
     <section className="space-y-4">
       <h1 className="text-xl font-bold">操作ログ</h1>
-      <p className="text-sm text-muted">90日たつと、自動で削除されます。</p>
+      <p className="text-sm text-muted">90日経過すると自動で削除されます。</p>
       <form onSubmit={submit} className="grid gap-2 md:grid-cols-4 md:items-end">
         <label className="block">
           操作者
