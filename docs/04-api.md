@@ -5,8 +5,7 @@
 | 目的 | WebのAPI(`/api/*`)と、DiscordのInteractionsの入口(`/interactions/*`)の仕様を定める |
 | 対象読者 | フロント・バックエンドの実装者、AIコーディングツール |
 | 前提 | データの構造は `03-data.md`。認証の流れ、Cron、ルール表は `06-internals.md` |
-| 最終更新 | 2026-12-09 |
-| 版 | 2026-12-12 |
+| 最終更新 | 2026-12-15 |
 
 **ラベル凡例**: 【将来】今回は実装しない
 
@@ -212,10 +211,10 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
   "user": { "id": "…", "displayName": "…", "avatarUrl": "…", "rankLevel": 2, "term": 24 },
   "isAdmin": false,
   "adminAlert": null,
-  "config": { "termPrefix": "", "termSuffix": "期", "discordGuildId": "…" }
+  "config": { "termPrefix": "", "termSuffix": "期", "discordGuildId": "…", "rolesBotEnabled": true }
 }
 ```
-- `config` は、画面の表示用(期の表記、DiscordのスレッドへのリンクのためのサーバーID)。
+- `config` は、画面の表示用(期の表記、DiscordのスレッドへのリンクのためのサーバーID、ロール付与Botを使うか)。`rolesBotEnabled` が `false`(`DISABLE_BOT_ROLES=1`)なら、画面は、ロール付与パネルのタブを出さない。
 - `adminAlert` は、**管理者にだけ**入る(それ以外は `null`)。Node.jsのサポート期限(EOL)が近づいた、または過ぎたときの警告で、画面は、全ページの上部のバナーに使う。例: `{ "nodeEol": { "level": "warn", "major": 26, "eolDate": "2029-04-30", "daysLeft": 150, "enforced": true } }`。`level` は、`warn`(残り180日以内)/ `critical`(30日以内)/ `expired`(期限切れ)。警告がなければ `null`。
 
 ### 3.5 `GET /api/home`
@@ -531,6 +530,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 - 階級の番号と、**ロールの名前**: `{ "items": [{ "level": 1, "name": "…" }] }`(`RANK_ROLE_MAP` とDiscordのロール名から作る。同じ番号に複数のロールがあれば、`/` でつなぐ)。画面は、**階級を、番号ではなく、この名前で表示する**(メンバーの一覧・詳細、絞り込み)。Discordを呼ぶAPI(1.9)。
 
 ### 7.6 ロール付与パネル
+**`DISABLE_BOT_ROLES=1`(ロール付与Botを使わない設定)のときは、この節の `/api/circle/role-panels*` と、`/api/circle/discord/*` は、管理者でも404。**
+
 | API | 内容 | ログ |
 |---|---|---|
 | `GET /api/circle/role-panels` | 一覧(`id`、`channelId`、`messageId`(未送信なら `null`)、`content`、`itemCount`)。新しい順 | |
@@ -560,6 +561,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `POST /interactions/main` | 予定管理Bot(`/table`、`/add`、`/remove`、`/end-table`、`/help`、オートコンプリート) |
 | `POST /interactions/roles` | ロール付与Bot(ボタンの押下で、ロールの付与・解除) |
 | `POST /interactions/dice` | ダイスBot。**別Workerの場合**は、そのWorkerが受ける(同じWorkerに組み込む場合は、このパス) |
+
+**使わないBot**: `DISABLE_BOT_ROLES=1` / `DISABLE_BOT_DICE=1` のBotの `POST /interactions/<bot>` は、署名の検証の前に、404を返す(`06-internals.md` の3.2)。
 
 **共通ルール**
 1. **署名の検証を最初に行う**(Ed25519。Discordのアプリケーションごとの公開鍵)。ヘッダーがない、または検証に失敗したら、401で即時に終了する。
@@ -591,7 +594,7 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | `user.force_logout` | `user` | web | |
 | `user.password.set` / `remove` | `user` | web | ID/Passの設定・変更・解除。`detail` はなし(パスワードもハッシュも、記録しない) |
 | `members.sync` | `system` | cron / web | 件数。資格喪失が5人以上なら、その名前 |
-| `members.purge` | `system` | cron | 削除したユーザー・予定・卓などの件数 |
+| `members.purge` | `system` | cron | 削除したユーザー・予定・卓・ダイス設定などの件数 |
 | `node.eol.notice` | `system` | cron | Node.jsのEOLが近づいたときの、管理用チャンネルへの通知(しきい値ごとに1回)。`detail` にしきい値 |
 | `rolepanel.create` / `update` / `delete` / `send` | `role_panel` | web | |
 
@@ -609,7 +612,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 | ④ 通知 | 5.10 `forum-threads`、6章の通知、通知のCron、7.5 `notify` |
 | ⑤ Bot | 8章 `/interactions/*`(パネルのボタンの処理を含む) |
 | ⑥ 管理画面 | 7.1・7.3・7.4、7.6 ロール付与パネルの管理、Node.jsのEOLの警告・停止 |
-| ⑦ ID/Pass認証 | 3.3.1 `POST /api/auth/password`、4.5 `/api/me/password` |
+| ⑦ UIの改善 | なし |
+| ⑧ ID/Pass認証 | 3.3.1 `POST /api/auth/password`、4.5 `/api/me/password` |
 
 ### ファイルとの対応(`06-internals.md` の構成と合わせる)
 | ファイル | 内容 |

@@ -31,7 +31,12 @@ export type SyncResult = {
 
 export type SyncActor = { id: string; name: string }
 
-type Fetched = { members: EligibleMember[]; termPatternMatched: boolean }
+type Fetched = {
+  members: EligibleMember[]
+  termPatternMatched: boolean
+  /** サーバーのメンバー全員のID(資格の有無・Botかどうかを問わない) */
+  memberDiscordIds: string[]
+}
 
 /** メンバー一覧とロール一覧を取得し(どちらかが失敗したら例外)、Botを除いて、利用資格を判定する。 */
 async function fetchEligibleMembers(deps: Deps): Promise<Fetched> {
@@ -62,7 +67,11 @@ async function fetchEligibleMembers(deps: Deps): Promise<Fetched> {
       isAdmin: judged.isAdmin,
     })
   }
-  return { members, termPatternMatched: Object.keys(termByRoleId).length > 0 }
+  return {
+    members,
+    termPatternMatched: Object.keys(termByRoleId).length > 0,
+    memberDiscordIds: rawMembers.map((raw) => raw.user.id),
+  }
 }
 
 async function recordAudit(
@@ -90,7 +99,12 @@ async function recordAudit(
  */
 export async function syncMembers(
   deps: Deps,
-  options: { dryRun: boolean; actor: SyncActor | null },
+  options: {
+    dryRun: boolean
+    actor: SyncActor | null
+    /** メンバー一覧の取得に成功したときに、全員のIDを受け取る(Cronの削除で使う) */
+    onMembers?: (memberDiscordIds: string[]) => void
+  },
 ): Promise<SyncResult> {
   const { db, now } = deps
   const { dryRun, actor } = options
@@ -112,6 +126,7 @@ export async function syncMembers(
     throw errors.discord()
   }
 
+  options.onMembers?.(fetched.memberDiscordIds)
   const users = await listUsers(db)
 
   // 期のロールの表記が、1件も一致しないのに、すでに期を持つ人がいるときは、期の更新を飛ばす
@@ -204,14 +219,24 @@ export async function manualSync(
  * 例外は投げず、結果を返す(Cronの入口は、薄く保つ)。
  */
 export async function runDailySync(deps: Deps): Promise<{ synced: boolean; purged: boolean }> {
+  let memberDiscordIds: string[] | undefined
   try {
-    await syncMembers(deps, { dryRun: false, actor: null })
+    await syncMembers(deps, {
+      dryRun: false,
+      actor: null,
+      onMembers: (ids) => (memberDiscordIds = ids),
+    })
   } catch {
     return { synced: false, purged: false }
   }
 
   try {
-    const counts = await purgeExpired(deps.db, deps.now, oneMonthBefore(todayJst(deps.now)))
+    const counts = await purgeExpired(
+      deps.db,
+      deps.now,
+      oneMonthBefore(todayJst(deps.now)),
+      memberDiscordIds,
+    )
     await insertAuditLog(deps.db, {
       id: newId(),
       actorId: 'system',

@@ -25,7 +25,7 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto max-w-md space-y-6 px-4 py-16">
-      <h1 className="text-2xl font-bold">予定管理</h1>
+      <h1 className="flex justify-center text-4xl font-bold">予定管理</h1>
       {message && (
         <p role="alert" className="rounded border border-danger p-3 text-danger">
           {message}

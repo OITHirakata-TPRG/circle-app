@@ -174,7 +174,14 @@ describe('削除(purgeExpired)', () => {
     expect(counts.sessions).toBe(1)
     expect(counts.auditLogs).toBe(2) // NOW+31日の時点では、どちらも90日より古い
     const none = await purgeExpired(db, NOW, '2026-01-01')
-    expect(none).toEqual({ users: 0, schedules: 0, games: 0, auditLogs: 0, sessions: 0 })
+    expect(none).toEqual({
+      users: 0,
+      schedules: 0,
+      games: 0,
+      auditLogs: 0,
+      sessions: 0,
+      diceSettings: 0,
+    })
   })
 })
 

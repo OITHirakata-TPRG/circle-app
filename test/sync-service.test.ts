@@ -202,6 +202,40 @@ describe('runDailySync', () => {
     expect(JSON.parse(purge!.detail)).toMatchObject({ users: 1 })
   })
 
+  it('メンバーでなくなった人のダイス設定だけを削除する(メンバーなら、資格がなくても残す)', async () => {
+    const insert = (id: string) =>
+      env.DB.prepare(
+        `INSERT INTO dice_user_settings (discord_id, game_system, updated_at) VALUES (?1, 'DiceBot', 1)`,
+      )
+        .bind(id)
+        .run()
+    await insert(MOCK_MEMBERS[2]!.user.id) // メンバー
+    await insert(MOCK_MEMBERS[4]!.user.id) // メンバーだが、階級なし
+    await insert('999000000000000001') // サーバーにいない
+    await runDailySync(makeDeps(testDiscord().client))
+    const rows = await env.DB.prepare('SELECT discord_id FROM dice_user_settings').all<{
+      discord_id: string
+    }>()
+    expect(rows.results.map((row) => row.discord_id).sort()).toEqual(
+      [MOCK_MEMBERS[2]!.user.id, MOCK_MEMBERS[4]!.user.id].sort(),
+    )
+    const purge = await env.DB.prepare(
+      `SELECT detail FROM audit_logs WHERE action = 'members.purge'`,
+    ).first<{ detail: string }>()
+    expect(JSON.parse(purge!.detail)).toMatchObject({ diceSettings: 1 })
+  })
+
+  it('同期が失敗した日は、ダイス設定も削除しない', async () => {
+    await env.DB.prepare(
+      `INSERT INTO dice_user_settings (discord_id, game_system, updated_at) VALUES ('999000000000000001', 'DiceBot', 1)`,
+    ).run()
+    await runDailySync(makeDeps(failingDiscord().client))
+    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM dice_user_settings').first<{
+      n: number
+    }>()
+    expect(row?.n).toBe(1)
+  })
+
   it('同期が失敗した日は、削除もしない', async () => {
     await syncMembers(makeDeps(testDiscord().client), cron)
     await expireOne()

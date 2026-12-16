@@ -32,6 +32,15 @@ describe('loadEnv', () => {
     expect(() => loadEnv(make({ RANK_ROLE_MAP: 'not json' }))).toThrow(/RANK_ROLE_MAP/)
   })
 
+  it('DISABLE_BOT_ROLES / DISABLE_BOT_DICE は、1 のときだけ、そのBotを無効にする', () => {
+    const none = loadEnv(make())
+    expect([none.rolesBotEnabled, none.diceBotEnabled]).toEqual([true, true])
+    const off = loadEnv(make({ DISABLE_BOT_ROLES: '1', DISABLE_BOT_DICE: ' 1 ' }))
+    expect([off.rolesBotEnabled, off.diceBotEnabled]).toEqual([false, false])
+    const other = loadEnv(make({ DISABLE_BOT_ROLES: '0', DISABLE_BOT_DICE: '' }))
+    expect([other.rolesBotEnabled, other.diceBotEnabled]).toEqual([true, true])
+  })
+
   it('任意の変数が空文字なら、未設定として扱う', () => {
     const config = loadEnv(make({ TERM_ROLE_MAP: '', ADMIN_CHANNEL_ID: '' }))
     expect(config.termRoleMap).toBeUndefined()

@@ -1,0 +1,22 @@
+Copyright (c) 2026 yakinikusun
+All rights reserved.
+
+このリポジトリのソースコードと文書は、次のことだけを許可します。
+1. 閲覧すること、GitHub上でフォークすること。
+2. このリポジトリの開発・検証・学習のために、ローカル環境(Dev Containerを含む)で実行すること。
+   AIコーディングツールに読ませて、開発の補助に使うことを含みます。
+
+次のことは、著作権者の事前の許可なしには、できません。
+- 上の2以外の実行(実際の利用者向けの運用、公開、デプロイ、サービスの提供)
+- 他のプロジェクトへの複製、改変、再配布(一部でも)
+- 機械学習モデルの学習・ファインチューニング・評価データなどへの利用
+  (データの収集・スクレイピングを含む)
+
+許可の問い合わせは、GitHubのIssue(またはプロフィール)から行ってください。
+本ソフトウェアは現状のまま提供され、一切の保証はありません。
+
+(English) Viewing, forking on GitHub, and running locally for development, verification and study
+of this repository (including with AI coding assistants) are permitted. Any other use -- operating or
+deploying it for real users, copying, modifying, redistributing, or using it to train, fine-tune or
+evaluate machine-learning models (including scraping) -- requires prior written permission.
+Provided "as is", without warranty of any kind.
