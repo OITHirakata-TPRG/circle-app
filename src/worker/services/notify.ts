@@ -5,6 +5,7 @@ import {
   changeText,
   confirmText,
   formatStart,
+  gameCreatedText,
   reminderText,
 } from '../../shared/notify-text'
 import type { NoticeResult } from '../../shared/types'
@@ -69,6 +70,39 @@ export async function sendNotice(
       kind: kind.type,
       reason: error instanceof DiscordError ? error.reason : 'unknown',
     })
+    return 'failed'
+  }
+}
+
+/**
+ * Webで卓を作成したことを、通知先のスレッドへ投稿する(Botの `/table` の返信と同じ文面)。
+ * 通知先が未設定なら `skipped`。失敗しても例外にしない(卓の作成は、成功として扱う)。
+ */
+export async function sendGameCreatedNotice(
+  deps: Deps,
+  game: Pick<GameRow, 'id' | 'name' | 'notifyChannelId'>,
+  gm: DbUser,
+  members: DbUser[],
+  origin: string,
+): Promise<NoticeResult> {
+  if (!game.notifyChannelId) return 'skipped'
+  const others = members.filter((user) => user.id !== gm.id)
+  const mentions = [gm, ...others].map((user) => user.discordId)
+  try {
+    await deps.discord.postMessage(
+      game.notifyChannelId,
+      gameCreatedText({
+        name: game.name,
+        channelId: game.notifyChannelId,
+        gmDiscordId: gm.discordId,
+        memberDiscordIds: others.map((user) => user.discordId),
+        link: `${origin}/games/${game.id}`,
+      }),
+      mentions,
+    )
+    return 'sent'
+  } catch (error) {
+    log('notice.failed', { kind: 'game_created', reason: reasonOf(error) })
     return 'failed'
   }
 }

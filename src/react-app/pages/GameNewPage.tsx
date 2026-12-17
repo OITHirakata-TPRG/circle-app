@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { apiFetch } from '../api/client'
 import { messageOf } from '../api/messages'
 import { useMe } from '../auth/context'
+import type { NoticeResult } from '../../shared/types'
 import { useToast } from '../components/toast-context'
 import { ThreadPicker } from '../components/ThreadPicker'
 import { UserPicker } from '../components/UserPicker'
@@ -17,6 +18,7 @@ export function GameNewPage() {
   const [name, setName] = useState('')
   const [members, setMembers] = useState<string[]>([me.user.id])
   const [notifyChannelId, setNotifyChannelId] = useState<string | null>(null)
+  const [notice, setNotice] = useState(true)
   const [busy, setBusy] = useState(false)
   const valid = name.trim().length >= 1 && [...name].length <= NAME_MAX
 
@@ -25,11 +27,19 @@ export function GameNewPage() {
     if (!valid || busy) return
     setBusy(true)
     try {
-      const { id } = await apiFetch<{ id: string }>('/api/games', {
+      const result = await apiFetch<{ id: string; notice: NoticeResult }>('/api/games', {
         method: 'POST',
-        body: { name: name.trim(), memberIds: members, notifyChannelId },
+        body: { name: name.trim(), memberIds: members, notifyChannelId, notice },
       })
-      navigate(`/games/${id}`)
+      // 投稿に失敗しても、卓は作成されている(詳細へ移したうえで、知らせる)
+      if (result.notice === 'failed') {
+        toast({
+          message:
+            '卓は作成しましたが、通知先への投稿に失敗しました。必要なら、手動でお知らせください',
+          durationMs: 8000,
+        })
+      }
+      navigate(`/games/${result.id}`)
     } catch (error) {
       toast({ message: messageOf(error) })
       setBusy(false)
@@ -56,6 +66,16 @@ export function GameNewPage() {
       <UserPicker label="メンバー" value={members} onChange={setMembers} fixedIds={[me.user.id]} />
       <p className="text-sm text-muted">作成した人が、GMになります。</p>
       <ThreadPicker value={notifyChannelId} onChange={setNotifyChannelId} />
+      {notifyChannelId && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={notice}
+            onChange={(event) => setNotice(event.target.checked)}
+          />
+          作成したことを、通知先に投稿する
+        </label>
+      )}
       <button
         type="submit"
         disabled={!valid || busy}

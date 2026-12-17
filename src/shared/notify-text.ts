@@ -43,3 +43,26 @@ export function reminderText(
   const day = toJstDate(now) === toJstDate(startAt) ? '本日' : '明日'
   return withMentions(discordIds, `${day} ${toJstTime(startAt)}〜 ー ${gameName}`)
 }
+
+/**
+ * 卓を作成したときの文面。Botの `/table` の返信と、Webでの作成の、通知先への投稿で、同じ形にする。
+ * `channelId` がなければ、通知先は未設定として、Webでの設定を案内する。
+ */
+export function gameCreatedText(input: {
+  name: string
+  channelId: string | null
+  gmDiscordId: string
+  memberDiscordIds: string[]
+  link: string
+}): string {
+  const gm = `\nGM: <@${input.gmDiscordId}>`
+  const members =
+    input.memberDiscordIds.length > 0
+      ? `\nメンバー: ${input.memberDiscordIds.map((id) => `<@${id}>`).join(',')}`
+      : '\nメンバー: 未設定'
+  const head = `卓「${input.name}」を作成しました `
+  const channel = input.channelId
+    ? `\n通知先: <#${input.channelId}>`
+    : '\n通知先は未設定です。Webで設定してください。'
+  return `${head}${channel}${gm}${members}\n[Webのリンク](${input.link})`
+}

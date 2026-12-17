@@ -1,6 +1,12 @@
 import { env } from 'cloudflare:workers'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { cancelText, changeText, confirmText, reminderText } from '../src/shared/notify-text'
+import {
+  cancelText,
+  changeText,
+  confirmText,
+  gameCreatedText,
+  reminderText,
+} from '../src/shared/notify-text'
 import { addDays, startAtFrom, todayJst } from '../src/shared/time'
 import { findUserById } from '../src/worker/db/users'
 import { MOCK_MEMBERS, MOCK_THREADS } from '../src/worker/dev/fixtures'
@@ -9,7 +15,7 @@ import { AppError } from '../src/worker/lib/errors'
 import { loginWithDiscordId } from '../src/worker/services/auth'
 import type { Deps } from '../src/worker/services/deps'
 import { assertNotifyChannel, listForumThreads } from '../src/worker/services/forum'
-import { createGame, patchGame } from '../src/worker/services/games'
+import { createGame, createGameWithNotice, patchGame } from '../src/worker/services/games'
 import { resendNotify, runHourlyNotify } from '../src/worker/services/notify'
 import { cancelSession, createSession, patchSession } from '../src/worker/services/sessions'
 import type { DbUser } from '../src/worker/services/sync-plan'
@@ -116,6 +122,72 @@ describe('通知先の候補と検証', () => {
     await expect(
       patchGame(failing, gm, gameId, { notifyChannelId: THREAD }),
     ).resolves.toBeUndefined()
+  })
+})
+
+describe('卓の作成の通知(Web)', () => {
+  it('文面: 通知先あり・なし。メンバーがいなければ「未設定」', () => {
+    const base = { name: '卓A', gmDiscordId: '1', link: 'https://x.test/games/g' }
+    expect(gameCreatedText({ ...base, channelId: '9', memberDiscordIds: ['2', '3'] })).toBe(
+      '卓「卓A」を作成しました \n通知先: <#9>\nGM: <@1>\nメンバー: <@2> <@3>\n[Webのリンク](https://x.test/games/g)',
+    )
+    expect(gameCreatedText({ ...base, channelId: null, memberDiscordIds: [] })).toBe(
+      '卓「卓A」を作成しました \n通知先は未設定です。Webで設定してください。\nGM: <@1>\nメンバー: 未設定\n[Webのリンク](https://x.test/games/g)',
+    )
+  })
+
+  it('通知先のスレッドへ、GMとメンバーへのメンションつきで投稿する', async () => {
+    const { client, posts } = testDiscord()
+    const deps = makeDeps(client)
+    const gm = await userOf(GM)
+    const member = await userOf(MEMBER)
+    const result = await createGameWithNotice(
+      deps,
+      gm,
+      { name: '卓A', notifyChannelId: THREAD, memberIds: [member.id] },
+      'https://example.test',
+    )
+    expect(result.notice).toBe('sent')
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ channelId: THREAD })
+    expect(posts[0]!.content).toContain('卓「卓A」を作成しました')
+    expect(posts[0]!.content).toContain(`GM: <@${GM}>`)
+    expect(posts[0]!.content).toContain(`メンバー: <@${MEMBER}>`)
+    expect(posts[0]!.content).toContain(`https://example.test/games/${result.id}`)
+    expect([...posts[0]!.mentionUserIds!].sort()).toEqual([GM, MEMBER].sort())
+  })
+
+  it('notice: false・通知先なしは、skipped(投稿しない)。投稿に失敗しても、卓は作成される', async () => {
+    const { client, posts } = testDiscord()
+    const deps = makeDeps(client)
+    const gm = await userOf(GM)
+    const origin = 'https://example.test'
+    const off = await createGameWithNotice(
+      deps,
+      gm,
+      { name: 'x', notifyChannelId: THREAD, notice: false },
+      origin,
+    )
+    const none = await createGameWithNotice(deps, gm, { name: 'y' }, origin)
+    expect([off.notice, none.notice]).toEqual(['skipped', 'skipped'])
+    expect(posts).toHaveLength(0)
+
+    const failing = makeDeps(
+      testDiscord({
+        postMessage: async () => {
+          throw new DiscordError('discord_5xx')
+        },
+      }).client,
+    )
+    const failed = await createGameWithNotice(
+      failing,
+      gm,
+      { name: 'z', notifyChannelId: THREAD },
+      origin,
+    )
+    expect(failed.notice).toBe('failed')
+    const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>()
+    expect(count?.n).toBe(3)
   })
 })
 

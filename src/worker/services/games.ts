@@ -1,7 +1,13 @@
 // 卓(docs/01-functional.md の5章、docs/04-api.md の5章)。
 
 import { endOfNextMonth, todayJst } from '../../shared/time'
-import type { AvailabilityResponse, GameDetail, GameListItem, GameStatus } from '../../shared/types'
+import type {
+  AvailabilityResponse,
+  GameDetail,
+  GameListItem,
+  GameStatus,
+  NoticeResult,
+} from '../../shared/types'
 import { listMemberEntries, listMemberLocks } from '../db/availability'
 import {
   countMembers,
@@ -21,6 +27,7 @@ import { errors } from '../lib/errors'
 import { newId } from '../lib/ids'
 import { recordWebAudit } from './audit'
 import { assertNotifyChannel } from './forum'
+import { sendGameCreatedNotice } from './notify'
 import type { Deps } from './deps'
 import { authorizeAdmin, authorizeGameManage, canManageGame } from './permissions'
 import { toSessionDetails } from './session-detail'
@@ -115,6 +122,30 @@ export async function createGame(
     byAdmin: false,
   })
   return { id }
+}
+
+/**
+ * Webでの卓の作成(`POST /api/games`)。作成のあと、通知先があれば、Botの `/table` と同じ文面を、通知先のスレッドへ投稿する。
+ * `notice: false` なら、投稿しない。投稿に失敗しても、卓の作成は成功として扱う。
+ */
+export async function createGameWithNotice(
+  deps: Deps,
+  user: DbUser,
+  input: CreateGameInput & { notice?: boolean },
+  origin: string,
+): Promise<{ id: string; notice: NoticeResult }> {
+  const { notice: wantNotice, ...rest } = input
+  const { id } = await createGame(deps, user, rest)
+  if (wantNotice === false || !rest.notifyChannelId) return { id, notice: 'skipped' }
+  const members = await listMembers(deps.db, id)
+  const notice = await sendGameCreatedNotice(
+    deps,
+    { id, name: rest.name, notifyChannelId: rest.notifyChannelId },
+    user,
+    members,
+    origin,
+  )
+  return { id, notice }
 }
 
 export async function getGameDetail(deps: Deps, user: DbUser, id: string): Promise<GameDetail> {
