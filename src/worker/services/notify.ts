@@ -58,10 +58,10 @@ export async function sendNotice(
   const discordIds = recipients.map((user) => user.discordId)
   const text =
     kind.type === 'confirm'
-      ? confirmText(discordIds, game.name, kind.startAt)
+      ? confirmText(discordIds, game.name, kind.startAt, deps.origin)
       : kind.type === 'change'
-        ? changeText(discordIds, game.name, kind.oldStartAt, kind.startAt)
-        : cancelText(discordIds, game.name, kind.startAt)
+        ? changeText(discordIds, game.name, kind.oldStartAt, kind.startAt, deps.origin)
+        : cancelText(discordIds, game.name, kind.startAt, deps.origin)
   try {
     await deps.discord.postMessage(game.notifyChannelId, text, discordIds)
     return 'sent'

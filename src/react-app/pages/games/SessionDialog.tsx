@@ -244,12 +244,12 @@ export function SessionDialog({ gameId, gm, members, session, initial, onDone, o
               set('notifyHour', event.target.value === 'none' ? 'none' : Number(event.target.value))
             }
           >
+            <option value="none">通知しない</option>
             {Array.from({ length: 24 }, (_, hour) => (
               <option key={hour} value={hour}>
                 {hour}時
               </option>
             ))}
-            <option value="none">通知しない</option>
           </select>
         </div>
 

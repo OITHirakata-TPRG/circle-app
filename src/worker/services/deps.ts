@@ -15,9 +15,11 @@ export type Deps = {
   now: number
   /** 操作の入口。省略は `web`。`discord` のときは、操作ログの `source` が変わり、管理者ロールはリクエストの値を信じる */
   source?: 'web' | 'discord'
+  /** サイトのURL(例 `https://example.com`)。リクエストがあるときだけ。定期処理では、ない */
+  origin?: string
 }
 
-export async function createDeps(env: Env): Promise<Deps> {
+export async function createDeps(env: Env, origin?: string): Promise<Deps> {
   const config = loadEnv(env)
   return {
     db: env.DB,
@@ -25,5 +27,6 @@ export async function createDeps(env: Env): Promise<Deps> {
     roles: await createRolesClient(config),
     config,
     now: nowSeconds(env),
+    origin,
   }
 }
