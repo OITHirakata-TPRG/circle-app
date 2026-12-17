@@ -77,10 +77,10 @@ describe('通知の文面', () => {
   })
   it('当日の通知は「本日」、前日の通知は「明日」', () => {
     expect(reminderText(['1'], '卓A', start, startAtFrom('2026-12-06', '11:00')!)).toBe(
-      '<@1>\n本日 21:00〜 ー 卓A',
+      '### 予定通知 ー 卓A\n本日 12月6日(日) 21:00〜\n\n-# __見たらリアクション__👍\n-#<@1>',
     )
     expect(reminderText(['1'], '卓A', later, startAtFrom('2026-12-06', '23:00')!)).toBe(
-      '<@1>\n明日 09:00〜 ー 卓A',
+      '### 予定通知 ー 卓A\n明日 12月7日(月) 09:00〜\n\n-# __見たらリアクション__👍\n-#<@1>',
     )
   })
 })
@@ -139,7 +139,7 @@ describe('卓の作成の通知(Web)', () => {
   it('文面: 通知先あり・なし。メンバーがいなければ「未設定」', () => {
     const base = { name: '卓A', gmDiscordId: '1', link: 'https://x.test/games/g' }
     expect(gameCreatedText({ ...base, channelId: '9', memberDiscordIds: ['2', '3'] })).toBe(
-      '卓「卓A」を作成しました \n通知先: <#9>\nGM: <@1>\nメンバー: <@2> <@3>\n[Webのリンク](https://x.test/games/g)',
+      '卓「卓A」を作成しました \n通知先: <#9>\nGM: <@1>\nメンバー: <@2>,<@3>\n[Webのリンク](https://x.test/games/g)',
     )
     expect(gameCreatedText({ ...base, channelId: null, memberDiscordIds: [] })).toBe(
       '卓「卓A」を作成しました \n通知先は未設定です。Webで設定してください。\nGM: <@1>\nメンバー: 未設定\n[Webのリンク](https://x.test/games/g)',
@@ -210,7 +210,8 @@ describe('確定・変更・取消の通知', () => {
     expect(result.notice).toBe('sent')
     expect(posts).toHaveLength(1)
     expect(posts[0]).toMatchObject({ channelId: THREAD })
-    expect(posts[0]!.content).toContain('### 予定確定 ー 卓A')
+    expect(posts[0]!.content).toContain('卓予定を確定しました')
+    expect(posts[0]!.content).toContain('｜卓A')
     for (const mention of mentions) expect(posts[0]!.content).toContain(mention)
     expect([...posts[0]!.mentionUserIds!].sort()).toEqual([GM, MEMBER].sort())
   })
@@ -271,9 +272,9 @@ describe('確定・変更・取消の通知', () => {
 
     const moved = await patchSession(deps, gm, gameId, session.id, { startTime: '20:00' })
     expect(moved.notice).toBe('sent')
-    expect(posts[0]!.content).toContain('### 予定変更 ー 卓A')
-    expect(posts[0]!.content).toContain('21:00〜 → ')
-    expect(posts[0]!.content).toContain('20:00〜')
+    expect(posts[0]!.content).toContain('卓予定を変更しました')
+    expect(posts[0]!.content).toContain('｜卓A')
+    expect(posts[0]!.content).toContain(' → <t:') // 旧 → 新(Discordの時刻表記)
     expect(posts[0]!.mentionUserIds).toEqual([GM]) // 限定の回に変えたあと
   })
 
@@ -291,7 +292,8 @@ describe('確定・変更・取消の通知', () => {
     posts.length = 0
 
     expect((await cancelSession(deps, gm, gameId, first.session.id)).notice).toBe('sent')
-    expect(posts[0]!.content).toContain('### 予定取消 ー 卓A')
+    expect(posts[0]!.content).toContain('卓予定を取り消しました')
+    expect(posts[0]!.content).toContain('｜卓A')
     expect(posts[0]!.mentionUserIds).toEqual([GM])
     expect((await cancelSession(deps, gm, gameId, second.session.id, false)).notice).toBe('skipped')
     expect(posts).toHaveLength(1)
@@ -330,7 +332,8 @@ describe('当日(前日)の通知(毎時のCron)', () => {
     const now = notifyAt + 60
     expect(await runHourlyNotify(makeDeps(client, { now }))).toEqual({ sent: 1, failed: 0 })
     expect(posts).toHaveLength(1)
-    expect(posts[0]!.content).toContain('本日 21:00〜 ー 卓A')
+    expect(posts[0]!.content).toContain('### 予定通知 ー 卓A\n本日 ')
+    expect(posts[0]!.content).toContain('21:00〜')
     expect(posts[0]!.mentionUserIds).toEqual(expect.arrayContaining([GM, MEMBER]))
     expect(await sessionRow(id)).toMatchObject({
       notified_at: now,
