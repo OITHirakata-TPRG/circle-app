@@ -38,7 +38,7 @@ export const interactionRoutes = new Hono<AppEnv>().post('/:bot', async (c) => {
   }
 
   const response = await handleInteraction({
-    deps: await createDeps(c.env),
+    deps: await createDeps(c.env, new URL(c.req.url).origin),
     bot,
     interaction,
     origin: new URL(c.req.url).origin,

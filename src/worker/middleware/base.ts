@@ -17,7 +17,7 @@ export const apiHeaders = factory.createMiddleware(async (c, next) => {
 
 /** サービスに渡すもの(設定、DB、Discord、現在時刻)を、リクエストごとに作る。 */
 export const withDeps = factory.createMiddleware(async (c, next) => {
-  c.set('deps', await createDeps(c.env))
+  c.set('deps', await createDeps(c.env, new URL(c.req.url).origin))
   await next()
 })
 

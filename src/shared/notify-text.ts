@@ -13,9 +13,19 @@ function withMentions(discordIds: string[]): string {
   return mentions ? `${mentions}` : ''
 }
 
-export function confirmText(discordIds: string[], gameName: string, startAt: number): string {
+/** 見出しの「卓予定」。`link`(サイトのURL)があれば、リンクにする。 */
+function noticeTitle(link?: string): string {
+  return link ? `[卓予定](<${link}>)` : '卓予定'
+}
+
+export function confirmText(
+  discordIds: string[],
+  gameName: string,
+  startAt: number,
+  link?: string,
+): string {
   return (
-    `## 📡通知: [卓予定](<https://www.youtube.com/watch?v=dQw4w9WgXcQ>)を確定しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${startAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
+    `## 📡通知: ${noticeTitle(link)}を確定しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${startAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
     withMentions(discordIds)
   )
 }
@@ -25,15 +35,24 @@ export function changeText(
   gameName: string,
   oldStartAt: number,
   newStartAt: number,
+  link?: string,
 ): string {
   return (
-    `## 📡通知: [卓予定](<https://www.youtube.com/watch?v=dQw4w9WgXcQ>)を変更しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${oldStartAt}:F> → <t:${newStartAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
+    `## 📡通知: ${noticeTitle(link)}を変更しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${oldStartAt}:F> → <t:${newStartAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
     withMentions(discordIds)
   )
 }
 
-export function cancelText(discordIds: string[], gameName: string, startAt: number): string {
-  return withMentions(discordIds) + `### 予定取消 ー ${gameName}\n${formatStart(startAt)}`
+export function cancelText(
+  discordIds: string[],
+  gameName: string,
+  startAt: number,
+  link?: string,
+): string {
+  return (
+    `## 📡通知: ${noticeTitle(link)}を取り消しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${startAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
+    withMentions(discordIds)
+  )
 }
 
 /** 当日(送信日と開催日が同じ)は「本日」、それ以外(前日)は「明日」。 */
@@ -44,7 +63,10 @@ export function reminderText(
   now: number,
 ): string {
   const day = toJstDate(now) === toJstDate(startAt) ? '本日' : '明日'
-  return withMentions(discordIds) + `### 予定通知 ー ${gameName}\n${day} ${formatStart(startAt)}`
+  return (
+    `### 予定通知 ー ${gameName}\n${day} ${formatStart(startAt)}\n\n-# __見たらリアクション__👍\n-#` +
+    withMentions(discordIds)
+  )
 }
 
 /**

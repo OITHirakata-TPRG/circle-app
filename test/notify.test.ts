@@ -56,14 +56,24 @@ const mentions = [`<@${GM}>`, `<@${MEMBER}>`]
 describe('通知の文面', () => {
   const start = startAtFrom('2026-12-06', '21:00')!
   const later = startAtFrom('2026-12-07', '09:00')!
-  it('確定・変更・取消。メンションが先頭、卓名を含む', () => {
-    expect(confirmText(['1', '2'], '卓A', start)).toBe(
-      '<@1> <@2>\n### 予定確定 ー 卓A\n12月6日(日) 21:00〜',
+  it('確定・変更・取消。卓名とメンションを含む。URLがあれば、見出しがリンクになる', () => {
+    const link = 'https://example.test/'
+    const confirm = confirmText(['1', '2'], '卓A', start, link)
+    expect(confirm).toContain(`[卓予定](<${link}>)を確定しました`)
+    expect(confirm).toContain('卓A')
+    expect(confirm).toContain('<@1>,<@2>')
+    expect(changeText(['1'], '卓A', start, later, link)).toContain(
+      `[卓予定](<${link}>)を変更しました`,
     )
-    expect(changeText(['1'], '卓A', start, later)).toBe(
-      '<@1>\n### 予定変更 ー 卓A\n12月6日(日) 21:00〜 → 12月7日(月) 09:00〜',
-    )
-    expect(cancelText([], '卓A', start)).toBe('### 予定取消 ー 卓A\n12月6日(日) 21:00〜')
+    expect(cancelText([], '卓A', start, link)).toContain(`[卓予定](<${link}>)を取り消しました`)
+    for (const text of [
+      confirm,
+      changeText(['1'], '卓A', start, later),
+      cancelText([], '卓A', start),
+    ]) {
+      expect(text).not.toContain('youtube')
+    }
+    expect(confirmText([], '卓A', start)).toContain('📡通知: 卓予定を確定しました')
   })
   it('当日の通知は「本日」、前日の通知は「明日」', () => {
     expect(reminderText(['1'], '卓A', start, startAtFrom('2026-12-06', '11:00')!)).toBe(
