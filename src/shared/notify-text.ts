@@ -8,13 +8,16 @@ export function formatStart(startAt: number): string {
 }
 
 /** 参加者のDiscord IDを、`<@…>` の形で、空白区切りにする。空なら、行ごと出さない。 */
-function withMentions(discordIds: string[], body: string): string {
-  const mentions = discordIds.map((id) => `<@${id}>`).join(' ')
-  return mentions ? `${mentions}\n${body}` : body
+function withMentions(discordIds: string[]): string {
+  const mentions = discordIds.map((id) => `<@${id}>`).join(',')
+  return mentions ? `${mentions}` : ''
 }
 
 export function confirmText(discordIds: string[], gameName: string, startAt: number): string {
-  return withMentions(discordIds, `### 予定確定 ー ${gameName}\n${formatStart(startAt)}`)
+  return (
+    `## 📡通知: [卓予定](<https://www.youtube.com/watch?v=dQw4w9WgXcQ>)を確定しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${startAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
+    withMentions(discordIds)
+  )
 }
 
 export function changeText(
@@ -23,14 +26,14 @@ export function changeText(
   oldStartAt: number,
   newStartAt: number,
 ): string {
-  return withMentions(
-    discordIds,
-    `### 予定変更 ー ${gameName}\n${formatStart(oldStartAt)} → ${formatStart(newStartAt)}`,
+  return (
+    `## 📡通知: [卓予定](<https://www.youtube.com/watch?v=dQw4w9WgXcQ>)を変更しました\n**\`🎲タイトル\`**｜${gameName}\n**\`🗓️開始時刻\`**｜<t:${oldStartAt}:F> → <t:${newStartAt}:F>\n\n-# __見たらリアクション__👍\n-# ` +
+    withMentions(discordIds)
   )
 }
 
 export function cancelText(discordIds: string[], gameName: string, startAt: number): string {
-  return withMentions(discordIds, `### 予定取消 ー ${gameName}\n${formatStart(startAt)}`)
+  return withMentions(discordIds) + `### 予定取消 ー ${gameName}\n${formatStart(startAt)}`
 }
 
 /** 当日(送信日と開催日が同じ)は「本日」、それ以外(前日)は「明日」。 */
@@ -41,7 +44,7 @@ export function reminderText(
   now: number,
 ): string {
   const day = toJstDate(now) === toJstDate(startAt) ? '本日' : '明日'
-  return withMentions(discordIds, `${day} ${toJstTime(startAt)}〜 ー ${gameName}`)
+  return withMentions(discordIds) + `### 予定通知 ー ${gameName}\n${day} ${formatStart(startAt)}`
 }
 
 /**
