@@ -374,7 +374,7 @@ describe('/remove', () => {
     await run(deps, interaction(GM, 'remove', { session: sessionId }))
     expect(edits[0]).toMatch(/^### 予定を取り消しました\n.*21:00〜 ー 卓A$/)
     expect(posts).toHaveLength(1)
-    expect(posts[0]!.content).toContain('予定取消 ー 卓A')
+    expect(posts[0]!.content).toContain('卓予定を取り消しました')
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM game_sessions').first<{
       n: number
     }>()
@@ -531,7 +531,7 @@ describe('/table でメンバーを指定する', () => {
     const deps = makeDeps(client)
     await run(deps, withMembers([MEMBER!, ADMIN!]))
     expect(edits[0]).toContain('卓「メンバー卓」を作成しました')
-    expect(edits[0]).toContain(`メンバー: <@${MEMBER!.user.id}> <@${ADMIN!.user.id}>`)
+    expect(edits[0]).toContain(`メンバー: <@${MEMBER!.user.id}>,<@${ADMIN!.user.id}>`)
     expect(await memberIdsOfGame()).toEqual(
       [GM!, MEMBER!, ADMIN!].map((member) => member.user.id).sort(),
     )
