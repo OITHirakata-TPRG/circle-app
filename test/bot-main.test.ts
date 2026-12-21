@@ -531,7 +531,7 @@ describe('/table でメンバーを指定する', () => {
     const deps = makeDeps(client)
     await run(deps, withMembers([MEMBER!, ADMIN!]))
     expect(edits[0]).toContain('卓「メンバー卓」を作成しました')
-    expect(edits[0]).toContain(`メンバー: <@${MEMBER!.user.id}> <@${ADMIN!.user.id}>`)
+    expect(edits[0]).toContain(`メンバー: <@${MEMBER!.user.id}>,<@${ADMIN!.user.id}>`)
     expect(await memberIdsOfGame()).toEqual(
       [GM!, MEMBER!, ADMIN!].map((member) => member.user.id).sort(),
     )

@@ -129,7 +129,7 @@ describe('卓の作成の通知(Web)', () => {
   it('文面: 通知先あり・なし。メンバーがいなければ「未設定」', () => {
     const base = { name: '卓A', gmDiscordId: '1', link: 'https://x.test/games/g' }
     expect(gameCreatedText({ ...base, channelId: '9', memberDiscordIds: ['2', '3'] })).toBe(
-      '卓「卓A」を作成しました \n通知先: <#9>\nGM: <@1>\nメンバー: <@2> <@3>\n[Webのリンク](https://x.test/games/g)',
+      '卓「卓A」を作成しました \n通知先: <#9>\nGM: <@1>\nメンバー: <@2>,<@3>\n[Webのリンク](https://x.test/games/g)',
     )
     expect(gameCreatedText({ ...base, channelId: null, memberDiscordIds: [] })).toBe(
       '卓「卓A」を作成しました \n通知先は未設定です。Webで設定してください。\nGM: <@1>\nメンバー: 未設定\n[Webのリンク](https://x.test/games/g)',
