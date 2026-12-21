@@ -283,8 +283,8 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 
 ### 5.2 `POST /api/games` ログ○
 - **権限**: ログイン。作成した人が、GMになり、メンバーにも入る(同じ操作で保存する)。
-- **入力**: `{ "name": "…", "notifyChannelId": "…" | null, "memberIds": ["…"] }`(`notifyChannelId` と `memberIds` は任意)。`memberIds` は、在籍中のユーザーのID(100件まで)。**作成した人は、指定しなくても、自動でGMとメンバーに含まれる**。メンバーも、卓の作成と同じ操作で保存する。
-- **出力**: 201 `{ "id": "…" }`。
+- **入力**: `{ "name": "…", "notifyChannelId": "…" | null, "memberIds": ["…"], "notice": true }`(`notifyChannelId`、`memberIds`、`notice` は任意)。`notice` を `false` にすると、通知先への投稿をしない(既定は、投稿する)。`memberIds` は、在籍中のユーザーのID(100件まで)。**作成した人は、指定しなくても、自動でGMとメンバーに含まれる**。メンバーも、卓の作成と同じ操作で保存する。
+- **出力**: 201 `{ "id": "…", "notice": "sent" | "skipped" | "failed" }`。通知先があり、`notice` が `false` でなければ、**作成したことを、通知先のスレッドへ投稿する**(Botの `/table` の返信と同じ文面。GMとメンバーへのメンションつき。01 の8.1)。通知先が未設定、または `notice: false` なら `skipped`。投稿に失敗しても、卓は作成され、`failed` を返す(再試行はしない)。
 - **検証**: `notifyChannelId` を指定したら、Discordで、対象のフォーラム配下のスレッドであること、対象のタグが付いていること、ロックされていないことを確認する(違反は `invalid_notify_channel`。Discordの失敗は `discord_error`)。**同じスレッドを、複数の卓が使ってもよい**(重複のエラーはない)。
 
 ### 5.3 `GET /api/games/:id`

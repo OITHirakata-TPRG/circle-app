@@ -1,3 +1,4 @@
+import { gameCreatedText } from '../../../../shared/notify-text'
 import { createGame } from '../../../services/games'
 import { isNotifyChannel } from '../../../services/forum'
 import { resolveActor, resolveMentionedUsers } from '../../../services/bot-actor'
@@ -53,13 +54,11 @@ export async function runTable(ctx: InteractionContext): Promise<string> {
     throw error
   }
 
-  const link = `${origin}/games/${id}`
-  const GM = `\nGM: <@${actor.discordId}>`
-  const members =
-    users.length > 0
-      ? `\nメンバー: ${users.map((user) => `<@${user.discordId}>`).join(' ')}`
-      : '\nメンバー: 未設定'
-  return channelId
-    ? `卓「${name}」を作成しました \n通知先: <#${channelId}>${GM}${members}\n[Webのリンク](${link})`
-    : `卓「${name}」を作成しました \n通知先は未設定です。Webで設定してください。${GM}${members}\n[Webのリンク](${link})`
+  return gameCreatedText({
+    name,
+    channelId,
+    gmDiscordId: actor.discordId,
+    memberDiscordIds: users.map((user) => user.discordId),
+    link: `${origin}/games/${id}`,
+  })
 }

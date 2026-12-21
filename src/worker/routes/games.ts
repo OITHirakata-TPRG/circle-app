@@ -10,7 +10,7 @@ import { withDeps } from '../middleware/base'
 import type { AppEnv } from '../middleware/context'
 import { limitByUser } from '../middleware/rate-limit'
 import {
-  createGame,
+  createGameWithNotice,
   getAvailability,
   getGameDetail,
   getGameList,
@@ -45,6 +45,7 @@ const createInput = z
     name: gameName,
     notifyChannelId: channelId.nullable().optional(),
     memberIds: userIds.optional(),
+    notice: z.boolean().optional(),
   })
   .strict()
 const patchInput = z
@@ -93,7 +94,12 @@ export const gameRoutes = new Hono<AppEnv>()
 
   // 5.2: 作成した人が、GMとメンバーになる
   .post('/', validated('json', createInput), async (c) => {
-    const result = await createGame(c.get('deps'), c.get('user'), c.req.valid('json'))
+    const result = await createGameWithNotice(
+      c.get('deps'),
+      c.get('user'),
+      c.req.valid('json'),
+      new URL(c.req.url).origin,
+    )
     return c.json(result, 201)
   })
 
