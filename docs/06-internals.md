@@ -5,7 +5,7 @@
 | 目的 | 技術スタック、構成、認証、Cron、コアルール、セキュリティ、無料枠への対応を定める |
 | 対象読者 | 開発者、AIコーディングツール |
 | 前提 | データは `03-data.md`、APIは `04-api.md` |
-| 最終更新 | 2026-12-16 |
+| 最終更新 | 2026-12-23 |
 
 **ラベル凡例**: 【要確認】公式ドキュメントなどで確認が必要 / 【将来】今回は実装しない
 
@@ -50,7 +50,7 @@ flowchart LR
 
 ### 2.1 構成
 ```
-yotei/
+circle-app/
 ├─ docs/                          # 仕様書
 ├─ migrations/                    # D1のマイグレーション(追加のみ)
 ├─ scripts/                       # register-commands.ts, verify-build.ts(Node.js)、seed.sql
@@ -61,7 +61,7 @@ yotei/
 │   │   ├─ index.ts               # エントリ(fetch と scheduled)
 │   │   ├─ app.ts                 # Honoの組み立て、AppType の export、onError
 │   │   ├─ env.ts                 # 環境変数の検証(zod)
-│   │   ├─ middleware/            # auth.ts, admin.ts, origin.ts, rate-limit.ts
+│   │   ├─ middleware/            # context.ts(AppEnv)、auth.ts(requireUser・requireAdmin)、base.ts、rate-limit.ts
 │   │   ├─ routes/                # Web API(薄く保つ)
 │   │   ├─ interactions/          # verify.ts, main/, roles/, (dice/)
 │   │   ├─ services/              # ★ビジネスロジックの本体(Web・Bot・Cron共通)
@@ -69,8 +69,9 @@ yotei/
 │   │   ├─ discord/               # Discord REST のクライアント(本物とモック)
 │   │   ├─ dev/                   # 開発用(ログイン、モックの固定データ)。本番のビルドには含めない
 │   │   ├─ cron/                  # notify.ts, sync.ts
-│   │   └─ lib/                   # ID生成、ハッシュ、エラー型、ログ
-│   └─ react-app/                 # 画面(pages, components, hooks, api)
+│   │   ├─ lib/                   # ID生成、ハッシュ、エラー型、ログ
+│   │   └─ generated/             # ビルド時に埋め込む値(node-eol.json)。編集しない
+│   └─ react-app/                 # 画面(pages, components, api, auth)
 ├─ AGENTS.md                      # AI向けの指示書(本体)
 ├─ wrangler.jsonc
 └─ worker-configuration.d.ts      # `wrangler types` の生成物(編集しない)
@@ -336,9 +337,10 @@ yotei/
 - 書き込みは、1件ごとに行う(途中で止まっても、送信済みの記録が残り、二重送信を避けられる)。
 - 通知の文面は、`services/notify` のテンプレート関数で組み立てる(書式は 01-functional。当日は「本日」、前日に送る場合は「明日」と出し分け、**卓名を含める**)。
 
-### 8.2 即時の通知(確定・変更・取消)
+### 8.2 即時の通知(確定・変更・取消・卓の作成・卓の終了)
 - Cronではなく、操作の中で、同じテンプレート関数を使って送る。**失敗しても、操作は成功**として、`notice: "failed"` を返す(再試行しない)。
 - 変更の通知は、**開始日時が変わったときだけ**。参加者だけを変えたときは、通知しない。
+- 卓の作成・終了の投稿は、`services/games` の `createGameWithNotice` / `patchGameWithNotice` から `services/notify` を呼んで行う。卓の終了は、変更が「進行中 → 終了」になるときだけ(通知先を一緒に変えたら、変更後の通知先へ送る)。
 
 ### 8.3 手動の再送
 管理者が、`POST /api/circle/sessions/:sid/notify` で、当日の通知を今すぐ送る。通知日時や試行回数の上限を無視する。成功したら `notified_at` を設定し、`notify_error` を空にする。
