@@ -5,7 +5,7 @@
 | 目的 | WebのAPI(`/api/*`)と、DiscordのInteractionsの入口(`/interactions/*`)の仕様を定める |
 | 対象読者 | フロント・バックエンドの実装者、AIコーディングツール |
 | 前提 | データの構造は `03-data.md`。認証の流れ、Cron、ルール表は `06-internals.md` |
-| 最終更新 | 2026-12-15 |
+| 最終更新 | 2026-12-23 |
 
 **ラベル凡例**: 【将来】今回は実装しない
 
@@ -310,9 +310,11 @@ WorkersのRate Limiting binding(10秒または60秒の窓。Cloudflareの拠点�
 
 ### 5.5 `PATCH /api/games/:id` ログ○
 - **権限**: GM・管理者。`gmUserId` は、管理者のみ。
-- **入力**(変更する項目だけ): `{ "name"?, "status"?: "active" | "ended", "notifyChannelId"?: "…" | null, "gmUserId"?: "…" }`
+- **入力**(変更する項目だけ): `{ "name"?, "status"?: "active" | "ended", "notifyChannelId"?: "…" | null, "gmUserId"?: "…", "notice"?: true }`(`notice` は任意。`false` にすると、終了の投稿をしない)
+- **出力**: 200 `{ "notice": "sent" | "skipped" | "failed" | null }`。`null` は、変更が「進行中 → 終了」を含まないとき。
 - **動作**
   - `status` を `ended` にすると `ended_at` を設定し、`active` に戻すと空にする。
+  - **進行中 → 終了になったときだけ、終了したことを通知先のスレッドへ投稿する**(Botの `/end-table` の返信と同じ文面。GMとメンバーへのメンションつき。01 の8.1)。`notice: false`、通知先が未設定(同じ変更で解除した場合を含む)なら `skipped`。通知先も一緒に変えたら、変更後の通知先へ投稿する。投稿に失敗しても、変更は成功し、`failed` を返す(再試行はしない)。
   - `notifyChannelId` を変えるときの検証は、5.2と同じ。`null` で通知先を解除する(通知は行われなくなる)。
   - `gmUserId` を変えると、新しいGMを、メンバーにも追加する(以前のGMは、メンバーに残る)。
 
