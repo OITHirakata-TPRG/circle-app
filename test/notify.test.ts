@@ -5,6 +5,7 @@ import {
   changeText,
   confirmText,
   gameCreatedText,
+  gameEndedText,
   reminderText,
 } from '../src/shared/notify-text'
 import { addDays, startAtFrom, todayJst } from '../src/shared/time'
@@ -15,7 +16,12 @@ import { AppError } from '../src/worker/lib/errors'
 import { loginWithDiscordId } from '../src/worker/services/auth'
 import type { Deps } from '../src/worker/services/deps'
 import { assertNotifyChannel, listForumThreads } from '../src/worker/services/forum'
-import { createGame, createGameWithNotice, patchGame } from '../src/worker/services/games'
+import {
+  createGame,
+  createGameWithNotice,
+  patchGame,
+  patchGameWithNotice,
+} from '../src/worker/services/games'
 import { resendNotify, runHourlyNotify } from '../src/worker/services/notify'
 import { cancelSession, createSession, patchSession } from '../src/worker/services/sessions'
 import type { DbUser } from '../src/worker/services/sync-plan'
@@ -198,6 +204,109 @@ describe('卓の作成の通知(Web)', () => {
     expect(failed.notice).toBe('failed')
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>()
     expect(count?.n).toBe(3)
+  })
+})
+
+describe('卓の終了の通知(Web)', () => {
+  const origin = 'https://example.test'
+
+  it('文面: Botの `/end-table` の返信と同じ文面に、リンクを付ける', () => {
+    expect(gameEndedText({ name: '卓A', link: 'https://x.test/games/g' })).toBe(
+      '卓「卓A」を終了卓にしました\n通知と予定の対象から外れます (Discordのタグの編集も忘れずに)\n[Webのリンク](https://x.test/games/g)',
+    )
+  })
+
+  it('進行中→終了のときだけ、通知先のスレッドへ、GMとメンバーへのメンションつきで投稿する', async () => {
+    const { client, posts } = testDiscord()
+    const deps = makeDeps(client)
+    const { gm, gameId } = await setup(deps)
+    const result = await patchGameWithNotice(deps, gm, gameId, { status: 'ended' }, origin)
+    expect(result.notice).toBe('sent')
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ channelId: THREAD })
+    expect(posts[0]!.content).toContain('卓「卓A」を終了卓にしました')
+    expect(posts[0]!.content).toContain(`https://example.test/games/${gameId}`)
+    expect([...posts[0]!.mentionUserIds!].sort()).toEqual([GM, MEMBER].sort())
+  })
+
+  it('進行中→終了以外の変更は notice: null。notice: false は skipped。すでに结束的な卓は再設定しても投稿しない', async () => {
+    const { client, posts } = testDiscord()
+    const deps = makeDeps(client)
+    const { gm, gameId } = await setup(deps)
+    expect((await patchGameWithNotice(deps, gm, gameId, { name: '改名' }, origin)).notice).toBe(
+      null,
+    )
+    // notice: false で終了にする(投稿しない)。進行中に戻して、再び終了 → ここで投稿
+    expect(
+      (await patchGameWithNotice(deps, gm, gameId, { status: 'ended', notice: false }, origin))
+        .notice,
+    ).toBe('skipped')
+    expect((await patchGameWithNotice(deps, gm, gameId, { status: 'active' }, origin)).notice).toBe(
+      null,
+    )
+    expect((await patchGameWithNotice(deps, gm, gameId, { status: 'ended' }, origin)).notice).toBe(
+      'sent',
+    )
+    // すでに終了の卓の再設定と、終了→進行中は、進行中→終了の変更ではない
+    expect((await patchGameWithNotice(deps, gm, gameId, { status: 'ended' }, origin)).notice).toBe(
+      null,
+    )
+    expect((await patchGameWithNotice(deps, gm, gameId, { status: 'active' }, origin)).notice).toBe(
+      null,
+    )
+    expect(posts).toHaveLength(1)
+  })
+
+  it('通知先が未設定・同じ変更で解除するなら skipped。通知先も一緒に変えたら、新しい通知先へ投稿する', async () => {
+    const { client, posts } = testDiscord()
+    const deps = makeDeps(client)
+    const unset = await setup(deps, null)
+    expect(
+      (await patchGameWithNotice(deps, unset.gm, unset.gameId, { status: 'ended' }, origin)).notice,
+    ).toBe('skipped')
+    const { gm, gameId } = await setup(deps)
+    expect(
+      (
+        await patchGameWithNotice(
+          deps,
+          gm,
+          gameId,
+          { status: 'ended', notifyChannelId: null },
+          origin,
+        )
+      ).notice,
+    ).toBe('skipped')
+    const moved = await setup(deps)
+    const result = await patchGameWithNotice(
+      deps,
+      moved.gm,
+      moved.gameId,
+      { status: 'ended', notifyChannelId: MOCK_THREADS[1]!.id },
+      origin,
+    )
+    expect(result.notice).toBe('sent')
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ channelId: MOCK_THREADS[1]!.id })
+    expect(posts[0]!.content).toContain('卓「卓A」を終了卓にしました')
+  })
+
+  it('投稿に失敗しても、卓は終了になる(notice: failed)。再試行しない', async () => {
+    let calls = 0
+    const { client } = testDiscord({
+      postMessage: async () => {
+        calls += 1
+        throw new DiscordError('discord_5xx')
+      },
+    })
+    const deps = makeDeps(client)
+    const { gm, gameId } = await setup(deps)
+    const result = await patchGameWithNotice(deps, gm, gameId, { status: 'ended' }, origin)
+    expect(result.notice).toBe('failed')
+    expect(calls).toBe(1)
+    const row = await env.DB.prepare('SELECT status, ended_at FROM games WHERE id = ?1')
+      .bind(gameId)
+      .first<{ status: string; ended_at: number | null }>()
+    expect(row).toMatchObject({ status: 'ended', ended_at: NOW })
   })
 })
 

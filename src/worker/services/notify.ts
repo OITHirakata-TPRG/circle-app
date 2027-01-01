@@ -6,6 +6,7 @@ import {
   confirmText,
   formatStart,
   gameCreatedText,
+  gameEndedText,
   reminderText,
 } from '../../shared/notify-text'
 import type { NoticeResult } from '../../shared/types'
@@ -103,6 +104,31 @@ export async function sendGameCreatedNotice(
     return 'sent'
   } catch (error) {
     log('notice.failed', { kind: 'game_created', reason: reasonOf(error) })
+    return 'failed'
+  }
+}
+
+/**
+ * Webで卓を終了卓にしたことを、通知先のスレッドへ投稿する(Botの `/end-table` の返信と同じ文面)。
+ * 通知先が未設定なら `skipped`。失敗しても例外にしない(卓の変更は、成功として扱う)。
+ */
+export async function sendGameEndedNotice(
+  deps: Deps,
+  game: Pick<GameRow, 'id' | 'name' | 'notifyChannelId'>,
+  recipients: DbUser[],
+  origin: string,
+): Promise<NoticeResult> {
+  if (!game.notifyChannelId) return 'skipped'
+  const discordIds = recipients.map((user) => user.discordId)
+  try {
+    await deps.discord.postMessage(
+      game.notifyChannelId,
+      gameEndedText({ name: game.name, link: `${origin}/games/${game.id}` }),
+      discordIds,
+    )
+    return 'sent'
+  } catch (error) {
+    log('notice.failed', { kind: 'game_ended', reason: reasonOf(error) })
     return 'failed'
   }
 }

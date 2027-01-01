@@ -197,10 +197,13 @@ describe('卓の編集・メンバー・削除', () => {
   it('GMは、名前・状態を変えられる。終了で ended_at、進行中に戻すと空になる。変更前後を記録', async () => {
     const who = await actors()
     const id = await newGame(who)
-    expect(
-      (await call(who.gm, 'PATCH', `/api/games/${id}`, { name: '新しい名前', status: 'ended' }))
-        .status,
-    ).toBe(204)
+    const ended = await call(who.gm, 'PATCH', `/api/games/${id}`, {
+      name: '新しい名前',
+      status: 'ended',
+    })
+    expect(ended.status).toBe(200)
+    // 進行中 → 終了だが、通知先が未設定なので投稿しない
+    expect(await json(ended)).toEqual({ notice: 'skipped' })
     let row = await env.DB.prepare('SELECT name, status, ended_at FROM games WHERE id = ?1')
       .bind(id)
       .first<{
@@ -244,7 +247,7 @@ describe('卓の編集・メンバー・削除', () => {
 
     expect(
       (await call(who.admin, 'PATCH', `/api/games/${id}`, { name: '管理者が変更' })).status,
-    ).toBe(204)
+    ).toBe(200)
     expect((await auditActions()).at(-1)).toEqual({ action: 'game.update', by_admin: 1 })
   })
 
@@ -256,7 +259,7 @@ describe('卓の編集・メンバー・削除', () => {
     ).toBe(403)
     expect(
       (await call(who.admin, 'PATCH', `/api/games/${id}`, { gmUserId: who.member.userId })).status,
-    ).toBe(204)
+    ).toBe(200)
     const detail = await json(await call(who.admin, 'GET', `/api/games/${id}`))
     expect(detail.gm.id).toBe(who.member.userId)
     expect(detail.members.map((m: { id: string }) => m.id).sort()).toEqual(
