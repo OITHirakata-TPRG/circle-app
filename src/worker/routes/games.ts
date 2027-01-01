@@ -15,7 +15,7 @@ import {
   getGameDetail,
   getGameList,
   getPastSessions,
-  patchGame,
+  patchGameWithNotice,
   putMembers,
   removeGame,
 } from '../services/games'
@@ -54,6 +54,7 @@ const patchInput = z
     status: z.enum(['active', 'ended']).optional(),
     notifyChannelId: channelId.nullable().optional(),
     gmUserId: id.optional(),
+    notice: z.boolean().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0)
@@ -118,8 +119,14 @@ export const gameRoutes = new Hono<AppEnv>()
 
   // 5.5
   .patch('/:id', validated('param', gameParam), validated('json', patchInput), async (c) => {
-    await patchGame(c.get('deps'), c.get('user'), c.req.valid('param').id, c.req.valid('json'))
-    return c.body(null, 204)
+    const { notice } = await patchGameWithNotice(
+      c.get('deps'),
+      c.get('user'),
+      c.req.valid('param').id,
+      c.req.valid('json'),
+      new URL(c.req.url).origin,
+    )
+    return c.json({ notice })
   })
 
   // 5.6

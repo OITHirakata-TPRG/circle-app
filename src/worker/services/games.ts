@@ -27,7 +27,7 @@ import { errors } from '../lib/errors'
 import { newId } from '../lib/ids'
 import { recordWebAudit } from './audit'
 import { assertNotifyChannel } from './forum'
-import { sendGameCreatedNotice } from './notify'
+import { sendGameCreatedNotice, sendGameEndedNotice } from './notify'
 import type { Deps } from './deps'
 import { authorizeAdmin, authorizeGameManage, canManageGame } from './permissions'
 import { toSessionDetails } from './session-detail'
@@ -267,6 +267,39 @@ export async function patchGame(
     detail: { name: game.name, before, after },
     byAdmin,
   })
+}
+
+/**
+ * Webでの卓の変更(`PATCH /api/games/:id`)。変更が「進行中 → 終了」になるときだけ、
+ * 終了したことを通知先のスレッドへ投稿する(`notice: false` なら投稿しない)。
+ * 通知先も一緒に変えたら、変更後の通知先へ投稿する。それ以外の変更は `notice: null`。
+ * 投稿に失敗しても、卓の変更は成功として扱う。
+ */
+export async function patchGameWithNotice(
+  deps: Deps,
+  user: DbUser,
+  id: string,
+  input: UpdateGameInput & { notice?: boolean },
+  origin: string,
+): Promise<{ notice: NoticeResult | null }> {
+  const { notice: wantNotice, ...rest } = input
+  // 「進行中 → 終了」の判定は、patchGame の前に現在の状態を見て行う
+  const before = await requireGame(deps, id)
+  const becameEnded = rest.status === 'ended' && before.status !== 'ended'
+  await patchGame(deps, user, id, rest)
+  if (!becameEnded) return { notice: null }
+  if (wantNotice === false) return { notice: 'skipped' }
+  const notifyChannelId =
+    rest.notifyChannelId === undefined ? before.notifyChannelId : rest.notifyChannelId
+  if (!notifyChannelId) return { notice: 'skipped' }
+  const members = await listMembers(deps.db, id)
+  const notice = await sendGameEndedNotice(
+    deps,
+    { id, name: rest.name ?? before.name, notifyChannelId },
+    members,
+    origin,
+  )
+  return { notice }
 }
 
 export async function putMembers(

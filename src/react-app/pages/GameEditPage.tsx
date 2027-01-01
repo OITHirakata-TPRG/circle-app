@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import type { GameDetail } from '../../shared/types'
+import type { GameDetail, NoticeResult } from '../../shared/types'
 import { apiFetch } from '../api/client'
 import { messageOf } from '../api/messages'
 import { useApi } from '../api/useApi'
@@ -33,6 +33,7 @@ function EditForm({ game }: { game: GameDetail }) {
   const toast = useToast()
   const [name, setName] = useState(game.name)
   const [ended, setEnded] = useState(game.status === 'ended')
+  const [notice, setNotice] = useState(true)
   const [members, setMembers] = useState(game.members.map((member) => member.id))
   const [gmIds, setGmIds] = useState(game.gm ? [game.gm.id] : [])
   const [notifyChannelId, setNotifyChannelId] = useState<string | null>(
@@ -62,9 +63,15 @@ function EditForm({ game }: { game: GameDetail }) {
     if (me.isAdmin && gmId && gmId !== game.gm?.id) patch.gmUserId = gmId
     if (notifyChannelId !== (game.notify?.channelId ?? null))
       patch.notifyChannelId = notifyChannelId
+    if (patch.status === 'ended') patch.notice = notice
+    let noticeFailed = false
     try {
       if (Object.keys(patch).length > 0) {
-        await apiFetch(`/api/games/${game.id}`, { method: 'PATCH', body: patch })
+        const result = await apiFetch<{ notice: NoticeResult | null }>(`/api/games/${game.id}`, {
+          method: 'PATCH',
+          body: patch,
+        })
+        noticeFailed = result.notice === 'failed'
       }
     } catch (error) {
       found.push({ field: '名前・状態・GM・通知先', message: messageOf(error) })
@@ -86,7 +93,16 @@ function EditForm({ game }: { game: GameDetail }) {
     }
     setBusy(false)
     if (found.length === 0) {
-      toast({ message: '保存しました' })
+      // 投稿に失敗しても、卓は保存されている(詳細へ移したうえで、知らせる)
+      if (noticeFailed) {
+        toast({
+          message:
+            '卓は保存しましたが、終了の通知先への投稿に失敗しました。必要なら、手動でお知らせください',
+          durationMs: 8000,
+        })
+      } else {
+        toast({ message: '保存しました' })
+      }
       navigate(`/games/${game.id}`)
     } else {
       setFailures(found)
@@ -149,6 +165,16 @@ function EditForm({ game }: { game: GameDetail }) {
         <p className="text-sm text-muted">
           終了から180日で、卓・回・メンバーの情報が削除されます。
         </p>
+      )}
+      {ended && notifyChannelId && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={notice}
+            onChange={(event) => setNotice(event.target.checked)}
+          />
+          終了したことを、通知先に投稿する
+        </label>
       )}
 
       <UserPicker

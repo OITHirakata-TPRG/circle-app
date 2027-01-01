@@ -36,10 +36,10 @@ export const publicQuiet = (content: string): InteractionResponse => ({
 /** 「処理中」(本人にだけ見える)。完了後に、`editOriginalResponse` で結果に置き換える。 */
 export const deferred = (): InteractionResponse => ({ type: 5, data: { flags: FLAG_EPHEMERAL } })
 
-/** 公開の「処理中」(通知を抑える)。完了後に、`editOriginalResponse` で結果に置き換える。 */
+/** 公開の「処理中」。完了後に、`editOriginalResponse` で結果に置き換える。 */
 export const publicDeferred = (): InteractionResponse => ({
   type: 5,
-  data: { flags: FLAG_SUPPRESS_NOTIFICATIONS, allowed_mentions: { parse: [] } },
+  data: { flags: FLAG_SUPPRESS_NOTIFICATIONS },
 })
 
 export const autocompleteChoices = (

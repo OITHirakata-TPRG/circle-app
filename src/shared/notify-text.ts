@@ -66,3 +66,10 @@ export function gameCreatedText(input: {
     : '\n通知先は未設定です。Webで設定してください。'
   return `${head}${channel}${gm}${members}\n[Webのリンク](${input.link})`
 }
+
+/**
+ * Webで卓を終了卓にしたときの文面。Botの `/end-table` の返信と同じ文面に、リンクを付ける。
+ */
+export function gameEndedText(input: { name: string; link: string }): string {
+  return `卓「${input.name}」を終了卓にしました\n通知と予定の対象から外れます (Discordのタグの編集も忘れずに)\n[Webのリンク](${input.link})`
+}
